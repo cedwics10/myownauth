@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accueil — TP2 Batcave</title>
+  <link rel="stylesheet" href="/batcave.css">
+</head>
+<body>
+  <div class="layout">
+    {{> sidebar}}
+
+    <main class="content">
+      <section class="hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">SECURITY PROTOCOL // 02</p>
+          <h1>Le centre de contrôle de la <span>Batcave</span>.</h1>
+          <p class="hero-lede">
+            Fini le mot de passe envoyé à chaque clic : le justicier se connecte une fois, reçoit un badge éphémère
+            et le serveur le reconnaît jusqu’à sa déconnexion.
+          </p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="/bat-computer">{{cta}}</a>
+            <a class="button button-quiet" href="/tests">Comment tester le TP2 <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <aside class="signal-panel" aria-label="État de votre session">
+          <span class="panel-label">LIVE MONITOR</span>
+          <div class="signal-ring" data-state="{{signalState}}"><span>{{signal}}</span></div>
+          <strong>{{signalTitle}}</strong>
+          <p>{{signalText}}</p>
+        </aside>
+      </section>
+
+      <section class="feature-strip" aria-label="Fonctionnalités du TP2">
+        <article><span>01</span><h2>Badge éphémère</h2><p>Une session par connexion, régénérée à chaque login.</p></article>
+        <article><span>02</span><h2>Cookie blindé</h2><p>bat_identity : signé, HttpOnly, SameSite Strict, 30 minutes.</p></article>
+        <article><span>03</span><h2>Mémoire persistante</h2><p>Sessions stockées en SQLite : un redémarrage ne déconnecte personne.</p></article>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

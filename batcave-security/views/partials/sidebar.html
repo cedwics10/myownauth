@@ -1,0 +1,40 @@
+<aside class="sidebar">
+  <div class="sidebar-head">
+    <a class="brand" href="/">
+      <span class="brand-mark">B</span>
+      <span>BATCAVE<br><small>WAYNE SYSTEMS</small></span>
+    </a>
+  </div>
+
+  <nav class="menu" aria-label="Navigation principale">
+    <div class="menu-section">
+      <p class="menu-title">Batcave</p>
+      <ul>
+        <li><a class="menu-link {{navHome}}" href="/"><span class="menu-code">00</span>Accueil</a></li>
+      </ul>
+    </div>
+
+    <div class="menu-section">
+      <p class="menu-title">Bat-Computer</p>
+      <ul>
+        <li><a class="menu-link {{navTp2}}" href="/bat-computer"><span class="menu-code">T2</span>TP2 : Système de badges</a></li>
+        <li><a class="menu-link menu-sublink {{navTests}}" href="/tests"><span class="menu-code">T2</span>Comment tester le TP2</a></li>
+        <li><span class="menu-link is-soon" aria-disabled="true"><span class="menu-code">AR</span>Arsenal<em>bientôt</em></span></li>
+        <li><span class="menu-link is-soon" aria-disabled="true"><span class="menu-code">RP</span>Rapports de mission<em>bientôt</em></span></li>
+        <li><span class="menu-link is-soon" aria-disabled="true"><span class="menu-code">GM</span>Carte de Gotham<em>bientôt</em></span></li>
+        <li><span class="menu-link is-soon" aria-disabled="true"><span class="menu-code">DC</span>Dossiers criminels<em>bientôt</em></span></li>
+      </ul>
+    </div>
+
+    <div class="menu-section" {{adminHidden}}>
+      <p class="menu-title">Administration</p>
+      <ul>
+        <li><a class="menu-link {{navAudit}}" href="/admin/audit"><span class="menu-code">AD</span>Journal d’audit</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="sidebar-status">
+    <span class="status-dot">{{status}}</span>
+  </div>
+</aside>

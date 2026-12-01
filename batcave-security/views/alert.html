@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alerte — TP2 Batcave</title>
+  <link rel="stylesheet" href="/batcave.css">
+</head>
+<body>
+  <div class="layout">
+    {{> sidebar}}
+
+    <main class="content content-narrow">
+      <section class="page-head">
+        <p class="eyebrow eyebrow-danger">TP2 — LE SYSTÈME DE BADGES DE LA BATCAVE // ALERTE</p>
+        <h1>Badge <span class="text-danger">révoqué</span>.</h1>
+        <p>Ce badge a été présenté depuis un autre appareil ou une autre adresse IP que lors de la connexion. Par sécurité, la session a été détruite et l’incident signalé à Alfred.</p>
+      </section>
+
+      <p class="form-status" data-state="error" role="alert">Accès bloqué : empreinte de l’appareil différente de celle enregistrée au login.</p>
+      <p class="form-footer"><a href="/auth/login">Se reconnecter depuis cet appareil</a></p>
+    </main>
+  </div>
+</body>
+</html>
