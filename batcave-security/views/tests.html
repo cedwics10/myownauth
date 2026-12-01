@@ -313,6 +313,46 @@
           </div>
         </li>
       </ol>
+
+      <div class="section-heading test-note">
+        <h2>Challenge 3 : la Bat-armure</h2>
+        <span>Authorization: Bearer</span>
+      </div>
+      <p>La Bat-armure ne gère pas les cookies : elle demande un JWT à <code>POST /api/auth/token</code> (le jeton revient dans le corps JSON) puis le transmet dans l’en-tête <code>Authorization: Bearer &lt;JWT&gt;</code>. Le jeton ne vit que 15 s : enchaînez les deux commandes.</p>
+      <ol class="test-list">
+        <li class="test-step">
+          <span class="test-number">B1</span>
+          <div>
+            <h3>Profil récupéré par l’armure (PowerShell)</h3>
+            <p class="test-action"><code>$jwt = (Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/auth/token -ContentType 'application/json' -Body '{"username":"&lt;nom&gt;","password":"&lt;mot de passe&gt;"}').access_token</code><br><code>Invoke-RestMethod -Uri http://localhost:3000/api/user/me -Headers @{ Authorization = "Bearer $jwt" }</code></p>
+            <p class="test-expected"><span>Attendu</span>Le profil <code>{ id, username, is2FAVerified, tokenExpiresAt }</code>, sans aucun cookie. Avec Docker, remplacez le port 3000 par 8000.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">B2</span>
+          <div>
+            <h3>La même chose avec curl ou Postman</h3>
+            <p class="test-action">curl : <code>curl.exe -H "Authorization: Bearer &lt;JWT&gt;" http://localhost:3000/api/user/me</code>. Postman : onglet <strong>Authorization</strong>, type <strong>Bearer Token</strong>, collez le JWT (ou celui du cookie <code>token</code> copié depuis les DevTools, dans les 15 s).</p>
+            <p class="test-expected"><span>Attendu</span><code>200</code> et le profil.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">B3</span>
+          <div>
+            <h3>Jeton absent, falsifié, expiré ou mal formé</h3>
+            <p class="test-action">Rejouez la requête du test B1 sans en-tête, avec une lettre du JWT modifiée, après 15 s, puis avec <code>Authorization: Basic abc</code>.</p>
+            <p class="test-expected"><span>Attendu</span><code>401</code> avec « Jeton d’accès absent / invalide / expiré » ou « En-tête Authorization invalide », et un en-tête de réponse <code>WWW-Authenticate: Bearer realm="Batcave", error="invalid_token"</code> quand un en-tête était fourni.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">B4</span>
+          <div>
+            <h3>Les règles restent les mêmes</h3>
+            <p class="test-action">Avec le JWT de l’armure, appelez <code>GET /api/user/secret-batmobile</code>.</p>
+            <p class="test-expected"><span>Attendu</span><code>403</code> « Double validation requise » : le transport change, pas les droits. Le même <code>checkJWT()</code> protège le navigateur et l’armure.</p>
+          </div>
+        </li>
+      </ol>
     </main>
   </div>
 </body>

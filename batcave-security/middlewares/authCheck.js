@@ -9,16 +9,36 @@ function isAdmin(user) {
   return Boolean(user) && selectRole.get(user.id)?.role === 'admin';
 }
 
+// Deux transports possibles pour le même JWT : le cookie (navigateur) ou l'en-tête
+// Authorization: Bearer (clients sans cookies, comme la Bat-armure). L'en-tête, explicite, l'emporte.
+function readAccessToken(req) {
+  const header = req.headers.authorization;
+  if (header !== undefined) {
+    const [scheme, token, extra] = header.trim().split(/\s+/);
+    if (scheme?.toLowerCase() !== 'bearer' || !token || extra) {
+      return { error: 'En-tête Authorization invalide : format attendu « Bearer <JWT> ».', viaHeader: true };
+    }
+    return { token, viaHeader: true };
+  }
+  return { token: req.cookies?.[ACCESS_COOKIE], viaHeader: false };
+}
+
 function authenticate(req) {
-  const token = req.cookies?.[ACCESS_COOKIE];
+  const { token, error: headerError, viaHeader } = readAccessToken(req);
+  if (headerError) {
+    return { error: headerError, viaHeader };
+  }
   if (!token) {
-    return { error: 'Jeton d’accès absent.' };
+    return { error: 'Jeton d’accès absent.', viaHeader };
   }
   try {
     const { id, username, is2FAVerified, exp } = verifyAccessToken(token);
     return { user: { id, username, is2FAVerified: is2FAVerified === true }, expiresAt: exp * 1000 };
   } catch (err) {
-    return { error: err.name === 'TokenExpiredError' ? 'Jeton d’accès expiré.' : 'Jeton d’accès invalide.' };
+    return {
+      error: err.name === 'TokenExpiredError' ? 'Jeton d’accès expiré.' : 'Jeton d’accès invalide.',
+      viaHeader,
+    };
   }
 }
 
@@ -31,7 +51,7 @@ function attachUser(req, res, next) {
 }
 
 function checkJWT(req, res, next) {
-  const { user, expiresAt, error } = authenticate(req);
+  const { user, expiresAt, error, viaHeader } = authenticate(req);
   if (user) {
     req.user = user;
     req.tokenExpiresAt = expiresAt;
@@ -39,6 +59,9 @@ function checkJWT(req, res, next) {
   }
 
   res.status(401);
+  if (viaHeader) {
+    res.set('WWW-Authenticate', 'Bearer realm="Batcave", error="invalid_token"');
+  }
   if (req.originalUrl.startsWith('/api/')) {
     return res.json({ message: error });
   }

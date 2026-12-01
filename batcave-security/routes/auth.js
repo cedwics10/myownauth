@@ -6,6 +6,7 @@ const { logEvent } = require('../audit');
 const { checkJWT } = require('../middlewares/authCheck');
 const { CODE_MINUTES, checkCode, issueCode } = require('../services/twoFactor');
 const {
+  ACCESS_TOKEN_SECONDS,
   REFRESH_COOKIE,
   clearAuthCookies,
   createRefreshToken,
@@ -64,13 +65,17 @@ router.post('/register', async (req, res) => {
   res.status(201).json({ message: 'Justicier enregistré.' });
 });
 
-router.post('/login', async (req, res) => {
-  const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
-  const password = typeof req.body?.password === 'string' ? req.body.password : '';
-
+async function checkCredentials(body) {
+  const username = typeof body?.username === 'string' ? body.username.trim() : '';
+  const password = typeof body?.password === 'string' ? body.password : '';
   const user = db.prepare('SELECT id, username, password FROM users WHERE username = ?').get(username);
   const passwordMatches = await bcrypt.compare(password, user?.password ?? DUMMY_HASH);
-  if (!user || !passwordMatches) {
+  return user && passwordMatches ? user : null;
+}
+
+router.post('/login', async (req, res) => {
+  const user = await checkCredentials(req.body);
+  if (!user) {
     return res.status(401).json({ message: 'Identifiants incorrects.' });
   }
 
@@ -79,6 +84,17 @@ router.post('/login', async (req, res) => {
   setRefreshCookie(res, createRefreshToken(user, fingerprint));
   logEvent('LOGIN', user.username, fingerprint);
   res.json({ message: 'Connexion réussie.', user: { id: user.id, username: user.username } });
+});
+
+// Pour les clients sans gestion de cookies (la Bat-armure) : le JWT est renvoyé dans le corps,
+// à transmettre ensuite dans l'en-tête Authorization: Bearer. Pas de refreshToken ici.
+router.post('/token', async (req, res) => {
+  const user = await checkCredentials(req.body);
+  if (!user) {
+    return res.status(401).json({ message: 'Identifiants incorrects.' });
+  }
+  logEvent('LOGIN', user.username, fingerprintOf(req));
+  res.json({ token_type: 'Bearer', access_token: signAccessToken(user), expires_in: ACCESS_TOKEN_SECONDS });
 });
 
 // Un jeton déjà utilisé qui revient : l'attaquant et la victime possèdent le même. On ne peut pas

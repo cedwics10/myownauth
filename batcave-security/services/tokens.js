@@ -122,6 +122,7 @@ function clearAuthCookies(res) {
 
 module.exports = {
   ACCESS_COOKIE,
+  ACCESS_TOKEN_SECONDS,
   REFRESH_COOKIE,
   clearAuthCookies,
   createRefreshToken,
