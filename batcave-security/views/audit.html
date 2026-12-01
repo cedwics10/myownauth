@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Journal d’audit — TP2 Batcave</title>
+  <link rel="stylesheet" href="/batcave.css">
+</head>
+<body>
+  <div class="layout">
+    {{> sidebar}}
+
+    <main class="content">
+      <section class="page-head">
+        <p class="eyebrow">TP2 — LE SYSTÈME DE BADGES DE LA BATCAVE // ADMINISTRATION</p>
+        <h1>Journal d’<span>audit</span>.</h1>
+        <p>Chaque connexion, déconnexion volontaire et tentative de fraude est consignée dans la table <code>connexions_audit</code>.</p>
+      </section>
+
+      <div class="stat-row">
+        <div class="stat"><span class="panel-label">Connexions</span><strong>{{countLogin}}</strong></div>
+        <div class="stat"><span class="panel-label">Déconnexions</span><strong>{{countLogout}}</strong></div>
+        <div class="stat stat-danger"><span class="panel-label">Fraudes</span><strong>{{countFraud}}</strong></div>
+      </div>
+
+      <div class="section-heading">
+        <h2>Historique</h2>
+        <span>{{shown}}</span>
+      </div>
+
+      <nav class="audit-filters" aria-label="Filtrer par action">
+        <a class="button button-quiet button-small {{filterAll}}" href="/admin/audit">Tout</a>
+        <a class="button button-quiet button-small {{filterLogin}}" href="/admin/audit?action=LOGIN">LOGIN</a>
+        <a class="button button-quiet button-small {{filterLogout}}" href="/admin/audit?action=LOGOUT">LOGOUT</a>
+        <a class="button button-quiet button-small {{filterFraud}}" href="/admin/audit?action=FRAUD">FRAUD</a>
+      </nav>
+
+      <p class="empty-state" {{emptyHidden}}>Aucun événement enregistré.</p>
+      <div class="audit-scroll" {{tableHidden}}>
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Utilisateur</th>
+              <th scope="col">Action</th>
+              <th scope="col">Adresse IP</th>
+              <th scope="col">User-agent</th>
+            </tr>
+          </thead>
+          <tbody>{{{rows}}}</tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

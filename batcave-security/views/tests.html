@@ -166,6 +166,36 @@
           </div>
         </li>
       </ol>
+      <div class="section-heading test-note">
+        <h2>Bonus 3 : journal d’audit</h2>
+        <span>connexions_audit</span>
+      </div>
+      <ol class="test-list">
+        <li class="test-step">
+          <span class="test-number">16</span>
+          <div>
+            <h3>Nommer un administrateur</h3>
+            <p class="test-action">Dans un terminal, depuis <code>batcave-security/</code> : <code>npm run promote-admin -- &lt;nom&gt;</code> (avec Docker : <code>docker compose exec batcave-security node scripts/promote-admin.js &lt;nom&gt;</code>).</p>
+            <p class="test-expected"><span>Attendu</span>« &lt;nom&gt; est maintenant administrateur. » Au rechargement, la section <strong>Administration → Journal d’audit</strong> apparaît dans le menu de ce compte.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">17</span>
+          <div>
+            <h3>Chaque événement est consigné</h3>
+            <p class="test-action">Connectez-vous, déconnectez-vous, puis provoquez une fraude (test 13). Ouvrez ensuite <a href="/admin/audit">le journal d’audit</a> avec le compte administrateur.</p>
+            <p class="test-expected"><span>Attendu</span>Une ligne <code>LOGIN</code>, une <code>LOGOUT</code> et une <code>FRAUD</code> avec le nom, l’adresse IP, le user-agent et l’heure. Les compteurs et les filtres (Tout, LOGIN, LOGOUT, FRAUD) suivent.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">18</span>
+          <div>
+            <h3>Réservé aux administrateurs</h3>
+            <p class="test-action">Ouvrez <a href="/admin/audit">/admin/audit</a> avec un compte non administrateur, puis sans être connecté.</p>
+            <p class="test-expected"><span>Attendu</span>Page « Zone réservée » en <code>403</code> pour un simple justicier (et pas d’entrée Administration dans son menu) ; retour à la connexion (<code>401</code>) sans session.</p>
+          </div>
+        </li>
+      </ol>
     </main>
   </div>
 </body>

@@ -124,6 +124,27 @@ small { color: var(--faint); font-size: 11px; }
 .feature-strip span { color: var(--accent); font-family: var(--mono); }
 .feature-strip h2 { margin-top: 36px; }
 
+/* ---------- Journal d'audit ---------- */
+.stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 56px; }
+.stat { padding: 24px 28px; border: 1px solid var(--line); background: var(--surface); }
+.stat strong { display: block; margin-top: 10px; color: var(--accent); font-family: var(--display); font-size: 52px; font-weight: 600; line-height: 1; }
+.stat-danger strong { color: var(--danger); }
+.audit-filters { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+.audit-filters .is-active { border-color: var(--accent); color: var(--accent); }
+.empty-state { padding: 28px 0; }
+.audit-scroll { overflow-x: auto; }
+.audit-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.audit-table th, .audit-table td { padding: 12px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+.audit-table th { color: var(--faint); font-family: var(--mono); font-size: 11px; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.audit-table td:first-child { white-space: nowrap; }
+.audit-table tr[data-action='FRAUD'] td { background: #ffab950d; }
+.audit-badge { display: inline-block; min-width: 72px; padding: 3px 8px; border: 1px solid var(--line-strong); font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-align: center; }
+.audit-badge[data-action='LOGIN'] { color: var(--accent); border-color: #2f8a57; }
+.audit-badge[data-action='LOGOUT'] { color: var(--muted); }
+.audit-badge[data-action='FRAUD'] { color: var(--danger); border-color: var(--danger-line); }
+.audit-mono { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+.audit-ua { max-width: 420px; color: var(--muted); font-family: var(--mono); font-size: 11px; overflow-wrap: anywhere; }
+
 /* ---------- Comment tester ---------- */
 code, kbd { padding: 1px 6px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font-family: var(--mono); font-size: .85em; }
 p a { color: var(--accent); }
@@ -144,7 +165,7 @@ p a:hover { color: var(--accent-hover); }
   .sidebar-status { display: none; }
   .content { padding: 40px 16px 64px; }
   .section-heading { align-items: flex-start; flex-direction: column; }
-  .hero-grid, .feature-strip { grid-template-columns: 1fr; }
+  .hero-grid, .feature-strip, .stat-row { grid-template-columns: 1fr; }
   .signal-panel { min-height: 360px; }
   .feature-strip { margin-top: 56px; }
 }

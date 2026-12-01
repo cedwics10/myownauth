@@ -1,4 +1,5 @@
-const { render } = require('../views/render');
+const { renderPage } = require('../views/render');
+const { logEvent } = require('../audit');
 
 // Une même machine peut apparaître en IPv4 (127.0.0.1), en IPv4 mappée (::ffff:127.0.0.1) ou en IPv6 (::1)
 // selon la façon dont le navigateur joint localhost : sans normalisation, on déclencherait de fausses alertes.
@@ -28,6 +29,8 @@ function checkFingerprint(req, res, next) {
     + `  reçu    : ${current.ip} | ${current.userAgent}`
   );
 
+  logEvent('FRAUD', user.username, current);
+
   req.session.destroy((err) => {
     if (err) return next(err);
     res.clearCookie('bat_identity', { path: '/', httpOnly: true, sameSite: 'strict' });
@@ -35,7 +38,7 @@ function checkFingerprint(req, res, next) {
     if (req.originalUrl.startsWith('/api/')) {
       return res.json({ message: 'Empreinte suspecte : session révoquée.' });
     }
-    res.send(render('alert', { status: 'ALERTE INTRUSION', navTp2: 'is-active' }));
+    res.send(renderPage(req, 'alert', { status: 'ALERTE INTRUSION', navTp2: 'is-active' }));
   });
 }
 

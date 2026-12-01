@@ -1,7 +1,7 @@
 const express = require('express');
 const db = require('../db');
 const { isAuthenticated } = require('../middlewares/authCheck');
-const { render } = require('../views/render');
+const { renderPage } = require('../views/render');
 
 const router = express.Router();
 
@@ -15,9 +15,8 @@ const gadgets = [
 
 router.get('/', (req, res) => {
   const user = req.session.user;
-  res.send(render('home', {
+  res.send(renderPage(req, 'home', {
     navHome: 'is-active',
-    status: user ? 'SESSION ACTIVE' : 'SYSTÈME EN LIGNE',
     cta: user ? 'Ouvrir le Bat-Computer' : 'Se connecter',
     signal: user ? 'ON' : 'OFF',
     signalState: user ? 'on' : 'off',
@@ -27,18 +26,11 @@ router.get('/', (req, res) => {
 });
 
 router.get('/bat-computer', isAuthenticated, (req, res) => {
-  res.send(render('bat-computer', {
-    username: req.session.user.username,
-    status: 'SESSION ACTIVE',
-    navTp2: 'is-active',
-  }));
+  res.send(renderPage(req, 'bat-computer', { username: req.session.user.username, navTp2: 'is-active' }));
 });
 
 router.get('/tests', (req, res) => {
-  res.send(render('tests', {
-    status: req.session.user ? 'SESSION ACTIVE' : 'SYSTÈME EN LIGNE',
-    navTests: 'is-active',
-  }));
+  res.send(renderPage(req, 'tests', { navTests: 'is-active' }));
 });
 
 router.get('/api/secrets', isAuthenticated, (req, res) => {

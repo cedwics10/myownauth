@@ -7,6 +7,7 @@ const SqliteSessionStore = require('./stores/SqliteSessionStore');
 const { checkFingerprint } = require('./middlewares/fingerprint');
 const authRouter = require('./routes/auth');
 const batcaveRouter = require('./routes/batcave');
+const adminRouter = require('./routes/admin');
 
 const { PORT = 3000, SESSION_SECRET } = process.env;
 if (!SESSION_SECRET) {
@@ -38,6 +39,7 @@ app.use(
 app.use(checkFingerprint);
 
 app.use('/auth', authRouter);
+app.use('/admin', adminRouter);
 app.use('/', batcaveRouter);
 
 app.listen(PORT, () => console.log(`Batcave sur http://localhost:${PORT}`));
