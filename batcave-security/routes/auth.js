@@ -5,6 +5,7 @@ const { fingerprintOf } = require('../middlewares/fingerprint');
 const { logEvent } = require('../audit');
 const { checkJWT } = require('../middlewares/authCheck');
 const { checkCredentials } = require('../services/credentials');
+const { isValidTotp } = require('../services/totp');
 const {
   ACCESS_TOKEN_SECONDS,
   REFRESH_COOKIE,
@@ -15,8 +16,10 @@ const {
   revokeRefreshToken,
   rotateRefreshToken,
   setAccessCookie,
+  setMfaCookie,
   setRefreshCookie,
   signAccessToken,
+  signMfaChallenge,
   verifyAccessToken,
 } = require('../services/tokens');
 
@@ -60,25 +63,43 @@ router.post('/register', async (req, res) => {
   res.status(201).json({ message: 'Justicier enregistré.' });
 });
 
+const TWO_FACTOR_REQUIRED = {
+  code: '2FA_SETUP_REQUIRED',
+  message: 'Double authentification obligatoire : activez-la avant de vous connecter.',
+};
+
+// Étape 6 : premier verrou. Le mot de passe seul ne délivre plus jamais de jeton d'accès.
 router.post('/login', async (req, res) => {
   const user = await checkCredentials(req.body);
   if (!user) {
     return res.status(401).json({ message: 'Identifiants incorrects.' });
   }
 
-  const fingerprint = fingerprintOf(req);
-  setAccessCookie(res, signAccessToken(user));
-  setRefreshCookie(res, createRefreshToken(user, fingerprint));
-  logEvent('LOGIN', user.username, fingerprint);
-  res.json({ message: 'Connexion réussie.', user: { id: user.id, username: user.username } });
+  // 403 et non 401 : l'identité est prouvée, mais le niveau de sécurité du compte est insuffisant.
+  // Aucun jeton, aucun cookie.
+  if (user.two_factor_enabled !== 1) {
+    return res.status(403).json(TWO_FACTOR_REQUIRED);
+  }
+
+  // Pas encore de JWT d'accès : seulement le jeton de défi, à présenter à /api/verify-2fa (étape 7).
+  setMfaCookie(res, signMfaChallenge(user));
+  res.json({ requires2FA: true, username: user.username, message: 'Saisissez le code à 6 chiffres de votre application d’authentification.' });
 });
 
 // Pour les clients sans gestion de cookies (la Bat-armure) : le JWT est renvoyé dans le corps,
 // à transmettre ensuite dans l'en-tête Authorization: Bearer. Pas de refreshToken ici.
+// Zéro-Confiance : cette porte d'entrée exige aussi le second facteur. Un client sans cookies ne peut pas
+// suivre le parcours en deux temps : il envoie le code TOTP dans la même requête.
 router.post('/token', async (req, res) => {
   const user = await checkCredentials(req.body);
   if (!user) {
     return res.status(401).json({ message: 'Identifiants incorrects.' });
+  }
+  if (user.two_factor_enabled !== 1) {
+    return res.status(403).json(TWO_FACTOR_REQUIRED);
+  }
+  if (!isValidTotp(req.body?.code, user.two_factor_secret)) {
+    return res.status(401).json({ message: 'Code de double authentification invalide ou expiré.' });
   }
   logEvent('LOGIN', user.username, fingerprintOf(req));
   res.json({ token_type: 'Bearer', access_token: signAccessToken(user), expires_in: ACCESS_TOKEN_SECONDS });
@@ -105,6 +126,12 @@ router.post('/refresh', (req, res) => {
   }
   if (row.status === 'used') {
     return handleReuse(req, res, row);
+  }
+  // Session ouverte avant l'obligation de 2FA : elle n'est pas prolongée.
+  if (row.two_factor_enabled !== 1) {
+    revokeRefreshToken(row);
+    clearAuthCookies(res);
+    return res.status(401).json({ message: 'Double authentification obligatoire : reconnectez-vous.' });
   }
 
   // Un refreshToken volé puis rejoué depuis un autre appareil ou une autre adresse IP est révoqué.

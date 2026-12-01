@@ -25,8 +25,11 @@ form.addEventListener('submit', async (event) => {
       showMessage(data.message || 'Inscription refusée.', 'error');
       return;
     }
-    showMessage(data.message, 'success');
+    // Sans 2FA, la connexion est refusée : on enchaîne directement sur l'activation.
+    const setupUrl = `/setup-2fa.html?username=${encodeURIComponent(username)}`;
+    showMessage(`${data.message} Étape suivante : activer la double authentification…`, 'success');
     form.reset();
+    setTimeout(() => { window.location.href = setupUrl; }, 1500);
   } catch {
     showMessage('Serveur injoignable.', 'error');
   }

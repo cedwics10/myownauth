@@ -10,6 +10,13 @@ const REFRESH_TOKEN_DAYS = 7;
 
 const ACCESS_COOKIE = 'token';
 const REFRESH_COOKIE = 'refreshToken';
+const MFA_COOKIE = 'mfaChallenge';
+const MFA_CHALLENGE_SECONDS = 5 * 60;
+
+// Deux sortes de JWT signés avec la même clé : l'audience les distingue. Sans elle, le jeton de défi
+// MFA (mot de passe validé, code TOTP pas encore saisi) serait accepté comme jeton d'accès.
+const ACCESS_AUDIENCE = 'batcave-api';
+const MFA_AUDIENCE = 'batcave-mfa';
 
 // httpOnly contre le XSS (illisible en JavaScript), secure contre le MITM (envoyé uniquement en HTTPS),
 // sameSite strict contre le CSRF (jamais joint à une requête venue d'un autre site).
@@ -22,6 +29,7 @@ const baseCookie = {
 // Le refreshToken n'est envoyé qu'aux routes /api/auth (refresh, logout) : il ne voyage pas à chaque requête.
 const accessCookie = { ...baseCookie, path: '/' };
 const refreshCookie = { ...baseCookie, path: '/api/auth' };
+const mfaCookie = { ...baseCookie, path: '/api/verify-2fa' };
 
 // En base, on ne garde qu'une empreinte SHA-256 : une fuite de la table ne donne aucun jeton utilisable.
 function hashToken(token) {
@@ -31,11 +39,33 @@ function hashToken(token) {
 function signAccessToken(user) {
   return jwt.sign({ id: user.id, username: user.username }, process.env.JWT_SECRET, {
     expiresIn: ACCESS_TOKEN_SECONDS,
+    audience: ACCESS_AUDIENCE,
   });
 }
 
 function verifyAccessToken(token) {
-  return jwt.verify(token, process.env.JWT_SECRET);
+  return jwt.verify(token, process.env.JWT_SECRET, { audience: ACCESS_AUDIENCE });
+}
+
+// Preuve que le premier facteur (mot de passe) vient d'être validé : sans elle, /api/verify-2fa
+// accepterait un nom d'utilisateur et un code TOTP seuls, et la 2FA redeviendrait un seul facteur.
+function signMfaChallenge(user) {
+  return jwt.sign({ id: user.id, username: user.username }, process.env.JWT_SECRET, {
+    expiresIn: MFA_CHALLENGE_SECONDS,
+    audience: MFA_AUDIENCE,
+  });
+}
+
+function verifyMfaChallenge(token) {
+  return jwt.verify(token, process.env.JWT_SECRET, { audience: MFA_AUDIENCE });
+}
+
+function setMfaCookie(res, challenge) {
+  res.cookie(MFA_COOKIE, challenge, { ...mfaCookie, maxAge: MFA_CHALLENGE_SECONDS * 1000 });
+}
+
+function clearMfaCookie(res) {
+  res.clearCookie(MFA_COOKIE, mfaCookie);
 }
 
 const insertRefreshToken = db.prepare(`
@@ -51,7 +81,8 @@ function createRefreshToken(user, fingerprint) {
 
 const selectRefreshToken = db.prepare(`
   SELECT refresh_tokens.id, refresh_tokens.user_id, refresh_tokens.ip_address, refresh_tokens.user_agent,
-         refresh_tokens.status, refresh_tokens.expires_at > datetime('now') AS valid, users.username
+         refresh_tokens.status, refresh_tokens.expires_at > datetime('now') AS valid,
+         users.username, users.two_factor_enabled
   FROM refresh_tokens JOIN users ON users.id = refresh_tokens.user_id
   WHERE refresh_tokens.token_hash = ?
 `);
@@ -112,8 +143,10 @@ function clearAuthCookies(res) {
 module.exports = {
   ACCESS_COOKIE,
   ACCESS_TOKEN_SECONDS,
+  MFA_COOKIE,
   REFRESH_COOKIE,
   clearAuthCookies,
+  clearMfaCookie,
   createRefreshToken,
   findRefreshToken,
   hashToken,
@@ -121,7 +154,10 @@ module.exports = {
   revokeRefreshToken,
   rotateRefreshToken,
   setAccessCookie,
+  setMfaCookie,
   setRefreshCookie,
   signAccessToken,
+  signMfaChallenge,
   verifyAccessToken,
+  verifyMfaChallenge,
 };

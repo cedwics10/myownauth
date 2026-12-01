@@ -14,7 +14,7 @@
       <section class="page-head">
         <p class="eyebrow">TP4 — OPÉRATION ARKHAM CITADEL // CONTRÔLE D’ACCÈS</p>
         <h1>Accès à la <span>Batcave</span>.</h1>
-        <p>Présentez vos identifiants pour recevoir vos deux jetons : un jeton d’accès de 15 minutes et un jeton de rafraîchissement de 7 jours.</p>
+        <p>Deux verrous : votre mot de passe, puis le code à 6 chiffres de votre application d’authentification. Ce n’est qu’après le second que vous recevez vos jetons (accès 15 minutes, rafraîchissement 7 jours).</p>
       </section>
 
       <form id="login-form" class="panel-form">
@@ -25,6 +25,7 @@
         <input type="password" id="password" name="password" autocomplete="current-password" required>
         <button type="submit" class="button button-primary">Se connecter</button>
         <p id="message" class="form-status" data-state="error" role="alert" hidden></p>
+        <a id="setup-link" class="button button-quiet" href="/setup-2fa.html" hidden>Activer la double authentification</a>
       </form>
 
       <p class="form-footer">Pas encore enregistré ? <a href="/register.html">Rejoindre le registre des justiciers</a></p>

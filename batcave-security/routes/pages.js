@@ -36,7 +36,8 @@ router.get('/dashboard.html', (req, res) => {
 });
 
 router.get('/setup-2fa.html', (req, res) => {
-  res.send(renderPage(req, 'setup-2fa', { navSetup2fa: 'is-active', username: req.user?.username ?? '' }));
+  const fromQuery = typeof req.query.username === 'string' ? req.query.username : '';
+  res.send(renderPage(req, 'setup-2fa', { navSetup2fa: 'is-active', username: req.user?.username ?? fromQuery }));
 });
 
 router.get('/tests', (req, res) => {

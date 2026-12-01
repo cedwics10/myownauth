@@ -250,6 +250,53 @@
           </div>
         </li>
       </ol>
+
+      <div class="section-heading test-note">
+        <h2>Étape 6 : Zéro-Confiance au login</h2>
+        <span>POST /api/auth/login</span>
+      </div>
+      <ol class="test-list">
+        <li class="test-step">
+          <span class="test-number">25</span>
+          <div>
+            <h3>Mauvais mot de passe</h3>
+            <p class="test-action">Sur <a href="/login.html">la page de connexion</a>, saisissez un mot de passe faux.</p>
+            <p class="test-expected"><span>Attendu</span><code>401</code> « Identifiants incorrects. »</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">26</span>
+          <div>
+            <h3>Bon mot de passe, 2FA pas activée : 403 et aucun jeton</h3>
+            <p class="test-action">Connectez-vous avec un compte dont <code>two_factor_enabled = 0</code> (<code>npm run show-users</code>). Regardez la réponse dans Réseau et Application → Cookies.</p>
+            <p class="test-expected"><span>Attendu</span><code>403</code> « Double authentification obligatoire », aucun en-tête <code>Set-Cookie</code>, aucun cookie : la rupture de sécurité est marquée par un 403 et non un 401, car l’identité est prouvée mais le compte n’est pas assez protégé. Un bouton mène à l’activation, nom pré-rempli.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">27</span>
+          <div>
+            <h3>Bon mot de passe, 2FA active : pas encore de JWT d’accès</h3>
+            <p class="test-action">Connectez-vous avec un compte dont la 2FA est active.</p>
+            <p class="test-expected"><span>Attendu</span><code>200</code> avec <code>{ requires2FA: true, username, message }</code> et la demande du code. Aucun cookie <code>token</code> ni <code>refreshToken</code> : seul un cookie <code>mfaChallenge</code> (5 min, chemin <code>/api/verify-2fa</code>) prouve que le mot de passe a été validé.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">28</span>
+          <div>
+            <h3>Le jeton de défi n’ouvre aucune porte</h3>
+            <p class="test-action">Copiez la valeur du cookie <code>mfaChallenge</code> et présentez-la comme jeton d’accès :<br><code>curl.exe -H "Authorization: Bearer &lt;valeur&gt;" http://localhost:3000/api/user/me</code></p>
+            <p class="test-expected"><span>Attendu</span><code>401</code> « Jeton d’accès invalide » : le jeton de défi porte une audience JWT différente (<code>batcave-mfa</code> au lieu de <code>batcave-api</code>), <code>checkJWT()</code> le refuse.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">29</span>
+          <div>
+            <h3>Les autres portes sont fermées aussi</h3>
+            <p class="test-action">Demandez un jeton à <code>POST /api/auth/token</code> (Bat-armure) sans code, puis avec <code>"code": "&lt;code TOTP&gt;"</code> dans le corps. Avec un compte sans 2FA, essayez aussi <code>POST /api/auth/refresh</code> avec une ancienne session.</p>
+            <p class="test-expected"><span>Attendu</span>Sans code : <code>401</code> ; compte sans 2FA : <code>403</code> ; avec un code valide : le JWT. Une session ouverte avant l’obligation de 2FA n’est plus prolongée (<code>401</code>), et activer la 2FA ferme toutes les sessions ouvertes avec le mot de passe seul.</p>
+          </div>
+        </li>
+      </ol>
     </main>
   </div>
 </body>

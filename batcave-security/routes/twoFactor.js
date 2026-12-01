@@ -3,6 +3,7 @@ const QRCode = require('qrcode');
 const db = require('../config/db');
 const { checkCredentials } = require('../services/credentials');
 const { ISSUER, authenticator, isValidTotp } = require('../services/totp');
+const { revokeOtherRefreshTokens } = require('../services/tokens');
 
 const router = express.Router();
 
@@ -55,6 +56,8 @@ router.post('/confirm-2fa', (req, res) => {
 
   // 5. Synchronisation prouvée : la 2FA est verrouillée sur ce compte.
   db.prepare('UPDATE users SET two_factor_enabled = 1 WHERE id = ?').run(user.id);
+  // Les sessions ouvertes avec le mot de passe seul sont fermées : la prochaine connexion exigera le code.
+  revokeOtherRefreshTokens(user.id, null);
   res.json({ message: 'Double authentification activée : un code sera désormais demandé à chaque connexion.' });
 });
 
