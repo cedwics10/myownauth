@@ -195,6 +195,46 @@
           </div>
         </li>
       </ol>
+
+      <div class="section-heading test-note">
+        <h2>Étape 6 : démonstration de validation</h2>
+        <span>Application → Cookies</span>
+      </div>
+      <p>Le déroulé attendu par le TP, à faire d’une traite, DevTools ouverts sur <strong>Application → Cookies → http://localhost</strong> et sur la <strong>Console</strong>. Gardez un terminal ouvert dans <code>batcave-security/</code> pour le point 4.</p>
+      <ol class="test-list">
+        <li class="test-step">
+          <span class="test-number">V1</span>
+          <div>
+            <h3>Connexion : les deux cookies apparaissent</h3>
+            <p class="test-action">Connectez-vous sur <a href="/login.html">la page de connexion</a>. Dans le terminal : <code>npm run show-tokens</code> (avec Docker : <code>docker compose exec batcave-security node scripts/show-tokens.js</code>).</p>
+            <p class="test-expected"><span>Attendu</span><code>token</code> (15 s) et <code>refreshToken</code> (7 jours) dans les cookies, et une ligne à votre nom dans <code>refresh_tokens</code>.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">V2</span>
+          <div>
+            <h3>15 secondes sans rien toucher</h3>
+            <p class="test-action">Laissez le compte à rebours du tableau de bord arriver à zéro.</p>
+            <p class="test-expected"><span>Attendu</span>Le cookie <code>token</code> s’efface de la liste (cliquez sur ⟳ dans le panneau Cookies si besoin), <code>refreshToken</code> reste présent.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">V3</span>
+          <div>
+            <h3>Une action : rafraîchissement transparent</h3>
+            <p class="test-action">Cliquez sur « Actualiser mon profil » (ou rechargez la page).</p>
+            <p class="test-expected"><span>Attendu</span>La Console affiche <code>[auth] 401 sur /api/user/me … rafraîchissement en arrière-plan…</code> puis <code>[auth] jeton d’accès renouvelé, rejeu de /api/user/me.</code> ; le cookie <code>token</code> réapparaît ; « Bienvenue, Justicier … » reste affiché, sans déconnexion.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">V4</span>
+          <div>
+            <h3>Déconnexion : cookies effacés, ligne supprimée</h3>
+            <p class="test-action">Cliquez sur « Se déconnecter », puis relancez <code>npm run show-tokens</code>.</p>
+            <p class="test-expected"><span>Attendu</span>Les deux cookies disparaissent, retour sur <code>login.html</code>, et votre ligne n’est plus dans <code>refresh_tokens</code>.</p>
+          </div>
+        </li>
+      </ol>
     </main>
   </div>
 </body>
