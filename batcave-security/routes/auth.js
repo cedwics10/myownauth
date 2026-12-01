@@ -3,11 +3,13 @@ const bcrypt = require('bcrypt');
 const db = require('../config/db');
 const { fingerprintOf } = require('../middlewares/fingerprint');
 const { logEvent } = require('../audit');
+const { checkJWT } = require('../middlewares/authCheck');
 const {
   REFRESH_COOKIE,
   clearAuthCookies,
   createRefreshToken,
   findRefreshToken,
+  revokeOtherRefreshTokens,
   revokeRefreshToken,
   setAccessCookie,
   setRefreshCookie,
@@ -20,6 +22,19 @@ const router = express.Router();
 // Hash comparé quand l'utilisateur n'existe pas : bcrypt tourne dans tous les cas,
 // le temps de réponse ne révèle donc pas si le nom d'utilisateur existe.
 const DUMMY_HASH = bcrypt.hashSync('batcave-dummy-password', 10);
+
+// Recommandation ANSSI : 12 caractères minimum, avec majuscule, minuscule, chiffre et caractère spécial.
+const STRONG_PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{12,}$/;
+
+function missingPasswordRules(password) {
+  return [
+    [password.length >= 12, '12 caractères minimum'],
+    [/[A-Z]/.test(password), 'une majuscule'],
+    [/[a-z]/.test(password), 'une minuscule'],
+    [/\d/.test(password), 'un chiffre'],
+    [/[^A-Za-z\d]/.test(password), 'un caractère spécial'],
+  ].filter(([ok]) => !ok).map(([, rule]) => rule);
+}
 
 router.post('/register', async (req, res) => {
   const { username: rawUsername, password } = req.body ?? {};
@@ -87,6 +102,32 @@ router.post('/refresh', (req, res) => {
   const accessToken = signAccessToken({ id: row.user_id, username: row.username });
   setAccessCookie(res, accessToken);
   res.json({ message: 'Jeton d’accès renouvelé.', tokenExpiresAt: verifyAccessToken(accessToken).exp * 1000 });
+});
+
+router.post('/change-password', checkJWT, async (req, res) => {
+  const { currentPassword, newPassword } = req.body ?? {};
+  if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || !currentPassword || !newPassword) {
+    return res.status(400).json({ message: 'Ancien et nouveau mots de passe requis.' });
+  }
+
+  const user = db.prepare('SELECT id, password FROM users WHERE id = ?').get(req.user.id);
+  // 403 et non 401 : le front interpréterait un 401 comme un jeton expiré et lancerait un /refresh.
+  if (!user || !(await bcrypt.compare(currentPassword, user.password))) {
+    return res.status(403).json({ message: 'Ancien mot de passe incorrect.' });
+  }
+
+  if (!STRONG_PASSWORD.test(newPassword)) {
+    return res.status(400).json({
+      message: `Mot de passe trop faible. Il manque : ${missingPasswordRules(newPassword).join(', ')}.`,
+    });
+  }
+  if (await bcrypt.compare(newPassword, user.password)) {
+    return res.status(400).json({ message: 'Le nouveau mot de passe doit être différent de l’ancien.' });
+  }
+
+  db.prepare('UPDATE users SET password = ? WHERE id = ?').run(await bcrypt.hash(newPassword, 10), user.id);
+  const revoked = revokeOtherRefreshTokens(user.id, findRefreshToken(req.cookies[REFRESH_COOKIE]));
+  res.json({ message: `Mot de passe modifié. Autres appareils déconnectés : ${revoked}.` });
 });
 
 router.post('/logout', (req, res) => {

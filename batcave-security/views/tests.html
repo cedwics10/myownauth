@@ -156,6 +156,45 @@
           </div>
         </li>
       </ol>
+
+      <div class="section-heading test-note">
+        <h2>Étape 5 : modifier le mot de passe</h2>
+        <span>bcrypt + ANSSI</span>
+      </div>
+      <ol class="test-list">
+        <li class="test-step">
+          <span class="test-number">15</span>
+          <div>
+            <h3>Mauvais ancien mot de passe</h3>
+            <p class="test-action">Dans « Modifier le mot de passe » du <a href="/dashboard.html">tableau de bord</a>, saisissez un ancien mot de passe faux et un nouveau mot de passe robuste.</p>
+            <p class="test-expected"><span>Attendu</span><code>403</code> « Ancien mot de passe incorrect. », sans déconnexion (un <code>401</code> aurait été pris pour un jeton expiré).</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">16</span>
+          <div>
+            <h3>Mot de passe trop faible</h3>
+            <p class="test-action">Essayez par exemple <code>batman</code>, <code>batmanbatman</code>, <code>Batmanbatman</code>, <code>Batmanbatman1</code>.</p>
+            <p class="test-expected"><span>Attendu</span><code>400</code> avec la liste exacte de ce qui manque (12 caractères, majuscule, minuscule, chiffre, caractère spécial). <code>Batmanbatman1!</code> est accepté.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">17</span>
+          <div>
+            <h3>Le front ne décide pas</h3>
+            <p class="test-action">Contournez le formulaire depuis la console :<br><code>await fetch('/api/auth/change-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ currentPassword: '&lt;actuel&gt;', newPassword: 'faible' }) }).then((r) =&gt; r.json())</code></p>
+            <p class="test-expected"><span>Attendu</span>Refus <code>400</code> identique : la règle est appliquée par le serveur, modifier le JavaScript de la page n’y change rien.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">18</span>
+          <div>
+            <h3>Le nouveau mot de passe remplace l’ancien</h3>
+            <p class="test-action">Changez de mot de passe, déconnectez-vous, puis reconnectez-vous avec l’ancien puis le nouveau. Regardez aussi la colonne <code>password</code> de <code>users</code>.</p>
+            <p class="test-expected"><span>Attendu</span>L’ancien est refusé, le nouveau accepté ; la base contient un nouveau hash bcrypt (<code>$2b$10$…</code>), jamais le mot de passe en clair. Les sessions ouvertes sur d’autres appareils sont révoquées, celle en cours est conservée.</p>
+          </div>
+        </li>
+      </ol>
     </main>
   </div>
 </body>

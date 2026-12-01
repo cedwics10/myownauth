@@ -9,10 +9,13 @@ const refreshProfileButton = document.getElementById('refresh-profile');
 
 let countdown;
 
-function showMessage(text, state) {
-  message.textContent = text;
-  message.dataset.state = state;
-  message.hidden = false;
+const passwordForm = document.getElementById('password-form');
+const passwordMessage = document.getElementById('password-message');
+
+function showMessage(text, state, target = message) {
+  target.textContent = text;
+  target.dataset.state = state;
+  target.hidden = false;
 }
 
 let refreshInProgress = null;
@@ -133,6 +136,27 @@ reportForm.addEventListener('submit', async (event) => {
     reportForm.reset();
   } catch (err) {
     showMessage(err.message, 'error');
+  }
+});
+
+// Seule la confirmation est vérifiée ici, par confort : la robustesse du mot de passe
+// est décidée par le serveur, qu'on ne peut pas contourner en modifiant ce script.
+passwordForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const { currentPassword, newPassword, confirmPassword } = passwordForm.elements;
+  if (newPassword.value !== confirmPassword.value) {
+    showMessage('La confirmation ne correspond pas au nouveau mot de passe.', 'error', passwordMessage);
+    return;
+  }
+  try {
+    const { message: text } = await api('/api/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword: currentPassword.value, newPassword: newPassword.value }),
+    });
+    showMessage(text, 'success', passwordMessage);
+    passwordForm.reset();
+  } catch (err) {
+    showMessage(err.message, 'error', passwordMessage);
   }
 });
 

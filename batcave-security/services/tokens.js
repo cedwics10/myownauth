@@ -77,6 +77,13 @@ function revokeRefreshToken(row) {
   deleteRefreshTokenById.run(row.id);
 }
 
+const deleteOtherRefreshTokens = db.prepare('DELETE FROM refresh_tokens WHERE user_id = ? AND id IS NOT ?');
+
+// keepRow : la ligne de l'appareil courant, conservée pour ne pas le déconnecter (null = tout révoquer).
+function revokeOtherRefreshTokens(userId, keepRow) {
+  return deleteOtherRefreshTokens.run(userId, keepRow?.id ?? null).changes;
+}
+
 function setAccessCookie(res, accessToken) {
   res.cookie(ACCESS_COOKIE, accessToken, { ...accessCookie, maxAge: ACCESS_TOKEN_SECONDS * 1000 });
 }
@@ -98,6 +105,7 @@ module.exports = {
   createRefreshToken,
   findRefreshToken,
   hashToken,
+  revokeOtherRefreshTokens,
   revokeRefreshToken,
   setAccessCookie,
   setRefreshCookie,

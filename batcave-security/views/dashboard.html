@@ -39,6 +39,22 @@
         <button type="submit" class="button button-primary">Transmettre</button>
         <p id="message" class="form-status" role="status" hidden></p>
       </form>
+
+      <div class="section-heading">
+        <h2>Modifier le mot de passe</h2>
+        <span>règles ANSSI, vérifiées par le serveur</span>
+      </div>
+      <form id="password-form" class="panel-form report-form" novalidate>
+        <label for="current-password">Ancien mot de passe</label>
+        <input type="password" id="current-password" name="currentPassword" autocomplete="current-password" required>
+        <label for="new-password">Nouveau mot de passe</label>
+        <input type="password" id="new-password" name="newPassword" autocomplete="new-password" required>
+        <small>12 caractères minimum, avec au moins une majuscule, une minuscule, un chiffre et un caractère spécial.</small>
+        <label for="confirm-password">Confirmer le nouveau mot de passe</label>
+        <input type="password" id="confirm-password" name="confirmPassword" autocomplete="new-password" required>
+        <button type="submit" class="button button-primary">Modifier le mot de passe</button>
+        <p id="password-message" class="form-status" role="status" hidden></p>
+      </form>
     </main>
   </div>
   <script src="/dashboard.js"></script>

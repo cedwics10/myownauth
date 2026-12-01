@@ -108,6 +108,7 @@ small { color: var(--faint); font-size: 11px; }
 .gadget-icon { display: block; margin: 28px 0 16px; color: var(--accent); font-size: 22px; }
 .report-form { max-width: 760px; margin-top: 20px; }
 .report-form .button { align-self: flex-start; }
+.report-form + .section-heading { margin-top: 56px; }
 
 /* ---------- Accueil ---------- */
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr); gap: clamp(40px, 5vw, 96px); align-items: stretch; }
