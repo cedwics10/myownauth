@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tableau de bord — TP3 Batcave</title>
+  <link rel="stylesheet" href="/batcave.css">
+</head>
+<body>
+  <div class="layout">
+    {{> sidebar}}
+
+    <main class="content">
+      <section class="page-head">
+        <div class="page-head-row">
+          <p class="eyebrow">TP3 — LE SYSTÈME DE JETONS DE LA BATCAVE // TABLEAU DE BORD</p>
+          <div class="page-head-actions">
+            <button id="refresh-profile" class="button button-quiet button-small" type="button">Actualiser mon profil</button>
+            <button id="logout" class="button button-quiet button-small" type="button">Se déconnecter</button>
+          </div>
+        </div>
+        <h1>Bienvenue, Justicier <span id="username">…</span></h1>
+        <p id="token-status">Vérification du jeton d’accès…</p>
+      </section>
+
+      <div class="section-heading">
+        <h2>Arsenal</h2>
+        <span id="arsenal-count">Chargement…</span>
+      </div>
+      <div id="arsenal" class="gadget-grid"></div>
+
+      <div class="section-heading">
+        <h2>Commandes critiques de la Batmobile</h2>
+        <span id="twofa-status">is2FAVerified : …</span>
+      </div>
+      <div class="panel-form report-form">
+        <p>L’identifiant et le mot de passe ne suffisent plus : une deuxième preuve d’identité est exigée par <code>GET /api/user/secret-batmobile</code>.</p>
+        <button id="batmobile-open" class="button button-primary" type="button">Accéder aux commandes</button>
+        <form id="twofa-form" class="twofa" hidden>
+          <p class="panel-label">Double validation</p>
+          <button id="twofa-request" class="button button-quiet" type="button">Demander un code à Alfred</button>
+          <label for="twofa-code">Code à 6 chiffres</label>
+          <input type="text" id="twofa-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+          <small>Le code s’affiche dans le terminal du serveur (<code>npm start</code> ou <code>docker compose logs batcave-security</code>), le canal d’Alfred.</small>
+          <button class="button button-primary" type="submit">Valider le code</button>
+        </form>
+        <p id="batmobile-message" class="form-status" role="status" hidden></p>
+      </div>
+      <div id="batmobile-commands" class="gadget-grid" hidden></div>
+
+      <div class="section-heading">
+        <h2>Rapport de mission</h2>
+        <span>2000 caractères max.</span>
+      </div>
+      <form id="report-form" class="panel-form report-form">
+        <label for="content">Nouveau rapport</label>
+        <textarea id="content" name="content" rows="4" maxlength="2000" required placeholder="Secteur, suspects, gadgets utilisés…"></textarea>
+        <button type="submit" class="button button-primary">Transmettre</button>
+        <p id="message" class="form-status" role="status" hidden></p>
+      </form>
+
+      <div class="section-heading">
+        <h2>Modifier le mot de passe</h2>
+        <span>règles ANSSI, vérifiées par le serveur</span>
+      </div>
+      <form id="password-form" class="panel-form report-form" novalidate>
+        <label for="current-password">Ancien mot de passe</label>
+        <input type="password" id="current-password" name="currentPassword" autocomplete="current-password" required>
+        <label for="new-password">Nouveau mot de passe</label>
+        <input type="password" id="new-password" name="newPassword" autocomplete="new-password" required>
+        <small>12 caractères minimum, avec au moins une majuscule, une minuscule, un chiffre et un caractère spécial.</small>
+        <label for="confirm-password">Confirmer le nouveau mot de passe</label>
+        <input type="password" id="confirm-password" name="confirmPassword" autocomplete="new-password" required>
+        <button type="submit" class="button button-primary">Modifier le mot de passe</button>
+        <p id="password-message" class="form-status" role="status" hidden></p>
+      </form>
+    </main>
+  </div>
+  <script src="/dashboard.js"></script>
+</body>
+</html>

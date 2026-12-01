@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connexion — TP3 Batcave</title>
+  <link rel="stylesheet" href="/batcave.css">
+</head>
+<body>
+  <div class="layout">
+    {{> sidebar}}
+
+    <main class="content content-narrow">
+      <section class="page-head">
+        <p class="eyebrow">TP3 — LE SYSTÈME DE JETONS DE LA BATCAVE // CONTRÔLE D’ACCÈS</p>
+        <h1>Accès à la <span>Batcave</span>.</h1>
+        <p>Présentez vos identifiants pour recevoir vos deux jetons : un jeton d’accès de 15 secondes et un jeton de rafraîchissement de 7 jours.</p>
+      </section>
+
+      <form id="login-form" class="panel-form">
+        <p class="panel-label">Identification</p>
+        <label for="username">Nom d’utilisateur</label>
+        <input type="text" id="username" name="username" autocomplete="username" required autofocus>
+        <label for="password">Mot de passe</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+        <button type="submit" class="button button-primary">Se connecter</button>
+        <p id="message" class="form-status" data-state="error" role="alert" hidden></p>
+      </form>
+
+      <p class="form-footer">Pas encore enregistré ? <a href="/register.html">Rejoindre le registre des justiciers</a></p>
+      <p class="form-footer">Première visite ? <a href="/tests">Comment tester le TP3</a></p>
+    </main>
+  </div>
+  <script src="/login.js"></script>
+</body>
+</html>

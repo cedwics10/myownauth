@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Accueil — TP3 Batcave</title>
+  <link rel="stylesheet" href="/batcave.css">
+</head>
+<body>
+  <div class="layout">
+    {{> sidebar}}
+
+    <main class="content">
+      <section class="hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">SECURITY PROTOCOL // 03</p>
+          <h1>Le centre de contrôle de la <span>Batcave</span>.</h1>
+          <p class="hero-lede">
+            Plus de session en mémoire : le justicier reçoit un jeton d’accès signé de 15 secondes et un jeton de
+            rafraîchissement qui le renouvelle en arrière-plan, sans jamais lui redemander ses identifiants.
+          </p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="/dashboard.html">{{cta}}</a>
+            <a class="button button-quiet" href="/tests">Comment tester le TP3 <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <aside class="signal-panel" aria-label="État de votre session">
+          <span class="panel-label">LIVE MONITOR</span>
+          <div class="signal-ring" data-state="{{signalState}}"><span>{{signal}}</span></div>
+          <strong>{{signalTitle}}</strong>
+          <p>{{signalText}}</p>
+        </aside>
+      </section>
+
+      <section class="feature-strip" aria-label="Fonctionnalités du TP3">
+        <article><span>01</span><h2>Jeton d’accès</h2><p>JWT signé, valable 15 secondes, dans le cookie token.</p></article>
+        <article><span>02</span><h2>Jeton de rafraîchissement</h2><p>Chaîne aléatoire de 7 jours, stockée en base, révocable à tout moment.</p></article>
+        <article><span>03</span><h2>Sans état</h2><p>Le serveur ne garde plus de session : il vérifie la signature du jeton.</p></article>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
