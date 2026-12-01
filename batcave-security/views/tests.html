@@ -89,7 +89,7 @@
           <div>
             <h3>Renouveler le jeton d’accès à la main</h3>
             <p class="test-action">Connecté, attendez que le cookie <code>token</code> disparaisse (15 s), puis tapez dans la console :<br><code>await fetch('/api/auth/refresh', { method: 'POST' }).then((r) =&gt; r.json())</code></p>
-            <p class="test-expected"><span>Attendu</span><code>{ message: "Jeton d’accès renouvelé." }</code> en <code>200</code>, et un nouveau cookie <code>token</code> de 15 s dans Application → Cookies, sans avoir retapé de mot de passe.</p>
+            <p class="test-expected"><span>Attendu</span><code>{ message: "Jetons renouvelés." }</code> en <code>200</code>, et un nouveau cookie <code>token</code> de 15 s dans Application → Cookies, sans avoir retapé de mot de passe (depuis le challenge 1, le <code>refreshToken</code> change aussi).</p>
           </div>
         </li>
         <li class="test-step">
@@ -232,6 +232,37 @@
             <h3>Déconnexion : cookies effacés, ligne supprimée</h3>
             <p class="test-action">Cliquez sur « Se déconnecter », puis relancez <code>npm run show-tokens</code>.</p>
             <p class="test-expected"><span>Attendu</span>Les deux cookies disparaissent, retour sur <code>login.html</code>, et votre ligne n’est plus dans <code>refresh_tokens</code>.</p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="section-heading test-note">
+        <h2>Challenge 1 : rotation et détection de vol</h2>
+        <span>status active / used</span>
+      </div>
+      <ol class="test-list">
+        <li class="test-step">
+          <span class="test-number">C1</span>
+          <div>
+            <h3>Un nouveau refreshToken à chaque rafraîchissement</h3>
+            <p class="test-action">Connecté, notez la valeur du cookie <code>refreshToken</code>, attendez 15 s puis cliquez sur « Actualiser mon profil ». Lancez ensuite <code>npm run show-tokens</code>.</p>
+            <p class="test-expected"><span>Attendu</span>La valeur du cookie <code>refreshToken</code> a changé. Dans la table : l’ancienne ligne est passée en <code>used</code>, une nouvelle ligne <code>active</code> l’a remplacée.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">C2</span>
+          <div>
+            <h3>L’espion du Pingouin rejoue un jeton déjà utilisé</h3>
+            <p class="test-action">Copiez la valeur du cookie <code>refreshToken</code>, attendez 15 s et cliquez sur « Actualiser mon profil » (le jeton copié devient <code>used</code>). Rejouez ensuite la copie depuis un terminal :<br><code>curl.exe -X POST -b "refreshToken=&lt;valeur copiée&gt;" http://localhost:3000/api/auth/refresh</code></p>
+            <p class="test-expected"><span>Attendu</span><code>401</code> « Réutilisation détectée : tous vos appareils ont été déconnectés. », une alerte <code>[ALERTE] Réutilisation d’un refreshToken…</code> dans le terminal du serveur, une ligne <code>FRAUD</code> dans le journal d’audit et plus aucune ligne pour ce compte dans <code>refresh_tokens</code>.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">C3</span>
+          <div>
+            <h3>La victime est déconnectée elle aussi</h3>
+            <p class="test-action">Revenez sur le tableau de bord, attendez la fin du compte à rebours et cliquez sur « Actualiser mon profil ».</p>
+            <p class="test-expected"><span>Attendu</span>Le rafraîchissement est refusé et vous revenez sur <code>login.html</code> : le serveur ne sait pas qui, de l’espion ou de vous, est légitime, il coupe donc tout. Une nouvelle connexion repart sur un jeton neuf.</p>
           </div>
         </li>
       </ol>

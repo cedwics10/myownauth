@@ -35,6 +35,7 @@ db.exec(`
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     ip_address TEXT NOT NULL,
     user_agent TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'used')),
     expires_at TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
@@ -46,6 +47,12 @@ db.exec(`
 const userColumns = db.prepare('PRAGMA table_info(users)').all().map((column) => column.name);
 if (!userColumns.includes('role')) {
   db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin'))");
+}
+
+// Bases créées avant le challenge 1 du TP3 : pas encore de statut sur les refreshTokens.
+const refreshColumns = db.prepare('PRAGMA table_info(refresh_tokens)').all().map((column) => column.name);
+if (!refreshColumns.includes('status')) {
+  db.exec("ALTER TABLE refresh_tokens ADD COLUMN status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'used'))");
 }
 
 module.exports = db;

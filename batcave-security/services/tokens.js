@@ -52,7 +52,7 @@ function createRefreshToken(user, fingerprint) {
 
 const selectRefreshToken = db.prepare(`
   SELECT refresh_tokens.id, refresh_tokens.user_id, refresh_tokens.ip_address, refresh_tokens.user_agent,
-         refresh_tokens.expires_at > datetime('now') AS valid, users.username
+         refresh_tokens.status, refresh_tokens.expires_at > datetime('now') AS valid, users.username
   FROM refresh_tokens JOIN users ON users.id = refresh_tokens.user_id
   WHERE refresh_tokens.token_hash = ?
 `);
@@ -84,6 +84,18 @@ function revokeOtherRefreshTokens(userId, keepRow) {
   return deleteOtherRefreshTokens.run(userId, keepRow?.id ?? null).changes;
 }
 
+const markUsed = db.prepare("UPDATE refresh_tokens SET status = 'used' WHERE id = ? AND status = 'active'");
+
+// Rotation : l'ancien jeton passe à « used » (il reste en base pour détecter un rejeu) et un nouveau
+// est émis. La condition status = 'active' rend l'opération atomique : si deux requêtes présentent
+// le même jeton en même temps, une seule obtient un successeur, l'autre est traitée comme un vol.
+const rotateRefreshToken = db.transaction((row, fingerprint) => {
+  if (markUsed.run(row.id).changes === 0) {
+    return null;
+  }
+  return createRefreshToken({ id: row.user_id }, fingerprint);
+});
+
 function setAccessCookie(res, accessToken) {
   res.cookie(ACCESS_COOKIE, accessToken, { ...accessCookie, maxAge: ACCESS_TOKEN_SECONDS * 1000 });
 }
@@ -107,6 +119,7 @@ module.exports = {
   hashToken,
   revokeOtherRefreshTokens,
   revokeRefreshToken,
+  rotateRefreshToken,
   setAccessCookie,
   setRefreshCookie,
   signAccessToken,

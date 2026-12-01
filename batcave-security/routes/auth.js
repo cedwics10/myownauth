@@ -11,6 +11,7 @@ const {
   findRefreshToken,
   revokeOtherRefreshTokens,
   revokeRefreshToken,
+  rotateRefreshToken,
   setAccessCookie,
   setRefreshCookie,
   signAccessToken,
@@ -78,11 +79,27 @@ router.post('/login', async (req, res) => {
   res.json({ message: 'Connexion réussie.', user: { id: user.id, username: user.username } });
 });
 
+// Un jeton déjà utilisé qui revient : l'attaquant et la victime possèdent le même. On ne peut pas
+// savoir lequel est le vrai propriétaire, donc tous les appareils de l'utilisateur sont déconnectés.
+function handleReuse(req, res, row) {
+  const revoked = revokeOtherRefreshTokens(row.user_id, null);
+  console.warn(
+    `[ALERTE] Réutilisation d’un refreshToken déjà utilisé pour « ${row.username} » : `
+    + `vol probable, ${revoked} jeton(s) révoqué(s), tous les appareils sont déconnectés.`
+  );
+  logEvent('FRAUD', row.username, fingerprintOf(req));
+  clearAuthCookies(res);
+  res.status(401).json({ message: 'Réutilisation détectée : tous vos appareils ont été déconnectés.' });
+}
+
 router.post('/refresh', (req, res) => {
   const row = findRefreshToken(req.cookies[REFRESH_COOKIE]);
   if (!row) {
     clearAuthCookies(res);
     return res.status(401).json({ message: 'Jeton de rafraîchissement absent, expiré ou révoqué.' });
+  }
+  if (row.status === 'used') {
+    return handleReuse(req, res, row);
   }
 
   // Un refreshToken volé puis rejoué depuis un autre appareil ou une autre adresse IP est révoqué.
@@ -99,9 +116,15 @@ router.post('/refresh', (req, res) => {
     return res.status(401).json({ message: 'Empreinte suspecte : jeton de rafraîchissement révoqué.' });
   }
 
+  const nextRefreshToken = rotateRefreshToken(row, current);
+  if (!nextRefreshToken) {
+    return handleReuse(req, res, row);
+  }
+
   const accessToken = signAccessToken({ id: row.user_id, username: row.username });
   setAccessCookie(res, accessToken);
-  res.json({ message: 'Jeton d’accès renouvelé.', tokenExpiresAt: verifyAccessToken(accessToken).exp * 1000 });
+  setRefreshCookie(res, nextRefreshToken);
+  res.json({ message: 'Jetons renouvelés.', tokenExpiresAt: verifyAccessToken(accessToken).exp * 1000 });
 });
 
 router.post('/change-password', checkJWT, async (req, res) => {
