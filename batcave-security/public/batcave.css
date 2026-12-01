@@ -152,6 +152,13 @@ small { color: var(--faint); font-size: 11px; }
 .audit-mono { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
 .audit-ua { max-width: 420px; color: var(--muted); font-family: var(--mono); font-size: 11px; overflow-wrap: anywhere; }
 
+/* ---------- Enrôlement 2FA ---------- */
+.enrolment { margin-top: 24px; }
+.enrolment p { margin: 0; }
+/* Fond blanc et marge claire : les applications ne lisent pas un QR code posé sur un fond sombre. */
+.qr-code { align-self: flex-start; padding: 12px; background: #fff; }
+.secret { align-self: flex-start; padding: 10px 14px; font-size: 16px; letter-spacing: .12em; }
+
 /* ---------- Comment tester ---------- */
 code, kbd { padding: 1px 6px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font-family: var(--mono); font-size: .85em; }
 p a { color: var(--accent); }

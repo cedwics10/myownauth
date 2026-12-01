@@ -30,20 +30,20 @@
       <div id="arsenal" class="gadget-grid"></div>
 
       <div class="section-heading">
-        <h2>Commandes critiques de la Batmobile</h2>
-        <span id="twofa-status">is2FAVerified : …</span>
+        <h2>Double authentification</h2>
+        <span id="twofa-status">…</span>
       </div>
       <div class="panel-form report-form">
-        <p>L’identifiant et le mot de passe ne suffisent plus : une deuxième preuve d’identité est exigée par <code>GET /api/user/secret-batmobile</code>.</p>
+        <p id="twofa-text">Vérification de l’état de votre compte…</p>
+        <a id="twofa-link" class="button button-primary" href="/setup-2fa.html" hidden>Activer la double authentification</a>
+      </div>
+
+      <div class="section-heading">
+        <h2>Commandes critiques de la Batmobile</h2>
+        <span>GET /api/user/secret-batmobile</span>
+      </div>
+      <div class="panel-form report-form">
         <button id="batmobile-open" class="button button-primary" type="button">Accéder aux commandes</button>
-        <form id="twofa-form" class="twofa" hidden>
-          <p class="panel-label">Double validation</p>
-          <button id="twofa-request" class="button button-quiet" type="button">Demander un code à Alfred</button>
-          <label for="twofa-code">Code à 6 chiffres</label>
-          <input type="text" id="twofa-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
-          <small>Le code s’affiche dans le terminal du serveur (<code>npm start</code> ou <code>docker compose logs batcave-security</code>), le canal d’Alfred.</small>
-          <button class="button button-primary" type="submit">Valider le code</button>
-        </form>
         <p id="batmobile-message" class="form-status" role="status" hidden></p>
       </div>
       <div id="batmobile-commands" class="gadget-grid" hidden></div>

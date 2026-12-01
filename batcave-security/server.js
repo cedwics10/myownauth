@@ -6,6 +6,7 @@ const helmet = require('helmet');
 const { attachUser } = require('./middlewares/authCheck');
 const authRouter = require('./routes/auth');
 const apiRouter = require('./routes/api');
+const twoFactorRouter = require('./routes/twoFactor');
 const adminRouter = require('./routes/admin');
 const pagesRouter = require('./routes/pages');
 
@@ -23,6 +24,8 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use(attachUser);
 
 app.use('/api/auth', authRouter);
+// Avant apiRouter : celui-ci applique checkJWT à tout /api, or l'enrôlement 2FA se fait sans JWT.
+app.use('/api', twoFactorRouter);
 app.use('/api', apiRouter);
 app.use('/admin', adminRouter);
 app.use('/', pagesRouter);

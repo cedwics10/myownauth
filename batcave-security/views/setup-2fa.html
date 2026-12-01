@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Double authentification — TP4 Batcave</title>
+  <link rel="stylesheet" href="/batcave.css">
+</head>
+<body>
+  <div class="layout">
+    {{> sidebar}}
+
+    <main class="content content-narrow">
+      <section class="page-head">
+        <p class="eyebrow">TP4 — OPÉRATION ARKHAM CITADEL // ENRÔLEMENT 2FA</p>
+        <h1>Double <span>authentification</span>.</h1>
+        <p>L’accès aux dossiers confidentiels de Gotham exige une clé TOTP sur votre smartphone (Google Authenticator, Microsoft Authenticator…). Confirmez d’abord votre mot de passe.</p>
+      </section>
+
+      <form id="setup-form" class="panel-form">
+        <p class="panel-label">1. Premier facteur</p>
+        <label for="username">Nom d’utilisateur</label>
+        <input type="text" id="username" name="username" value="{{username}}" autocomplete="username" required>
+        <label for="password">Mot de passe</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+        <button type="submit" class="button button-primary">Générer mon QR code</button>
+        <p id="setup-message" class="form-status" data-state="error" role="alert" hidden></p>
+      </form>
+
+      <section id="enrolment" class="panel-form enrolment" hidden>
+        <p class="panel-label">2. Scannez ce QR code avec votre application d’authentification</p>
+        <img id="qr-code" class="qr-code" alt="QR code à scanner avec une application d’authentification" width="220" height="220">
+        <p>Impossible de scanner ? Saisissez ce secret à la main dans l’application (type : basé sur le temps) :</p>
+        <code id="secret" class="secret"></code>
+        <p class="form-status" data-state="success">Secret enregistré en attente : la double authentification ne sera active qu’après confirmation d’un premier code (étape 5).</p>
+      </section>
+    </main>
+  </div>
+  <script src="/setup-2fa.js"></script>
+</body>
+</html>

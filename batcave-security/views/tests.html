@@ -133,6 +133,84 @@
           </div>
         </li>
       </ol>
+
+      <div class="section-heading test-note">
+        <h2>Étape 3 : enrôlement 2FA, le modèle</h2>
+        <span>table users</span>
+      </div>
+      <ol class="test-list">
+        <li class="test-step">
+          <span class="test-number">13</span>
+          <div>
+            <h3>Les deux colonnes existent</h3>
+            <p class="test-action">Ouvrez <code>database.db</code> (DB Browser for SQLite ou l’extension SQLite de VS Code) et affichez la structure de la table <code>users</code>.</p>
+            <p class="test-expected"><span>Attendu</span><code>two_factor_secret</code> de type <code>TEXT</code>, sans <code>NOT NULL</code>, et <code>two_factor_enabled</code> de type <code>INTEGER</code> avec la valeur par défaut <code>0</code>.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">14</span>
+          <div>
+            <h3>Les comptes existants sont migrés</h3>
+            <p class="test-action">Depuis <code>batcave-security/</code> : <code>npm run show-users</code> (avec Docker : <code>docker compose exec batcave-security node scripts/show-users.js</code>).</p>
+            <p class="test-expected"><span>Attendu</span>Tous les comptes, y compris ceux créés aux TP précédents, avec <code>secret_enregistre = non</code> et <code>two_factor_enabled = 0</code> : la migration ajoute les colonnes au démarrage sans toucher aux données. Le secret lui-même n’est jamais affiché.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">15</span>
+          <div>
+            <h3>Un nouveau compte part sans 2FA</h3>
+            <p class="test-action">Inscrivez un nouveau justicier sur <a href="/register.html">le registre</a>, puis relancez <code>npm run show-users</code>.</p>
+            <p class="test-expected"><span>Attendu</span>Le nouveau compte a <code>secret_enregistre = non</code> et <code>two_factor_enabled = 0</code> : l’activation se fera en deux temps (étapes 4 et 5), pour ne jamais verrouiller un utilisateur dehors.</p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="section-heading test-note">
+        <h2>Étape 4 : initialisation de la 2FA</h2>
+        <span>POST /api/setup-2fa</span>
+      </div>
+      <ol class="test-list">
+        <li class="test-step">
+          <span class="test-number">16</span>
+          <div>
+            <h3>Le premier facteur est exigé</h3>
+            <p class="test-action">Ouvrez <a href="/setup-2fa.html">Activer la double authentification</a> et saisissez un mauvais mot de passe.</p>
+            <p class="test-expected"><span>Attendu</span><code>401</code> « Identifiants incorrects. », aucun secret généré. La route vérifie le mot de passe elle-même : une fois la 2FA obligatoire au login (étape 6), un compte sans 2FA n’aura plus de JWT et doit pourtant pouvoir l’activer.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">17</span>
+          <div>
+            <h3>QR code et secret de secours</h3>
+            <p class="test-action">Recommencez avec le bon mot de passe.</p>
+            <p class="test-expected"><span>Attendu</span>Un QR code et un secret en Base32 (ex. <code>JBSW Y3DP …</code>). Dans Réseau, la réponse de <code>POST /api/setup-2fa</code> est <code>{ qrCode: "data:image/png;base64,…", secret: "…" }</code> : l’image voyage encodée en Base64 et s’affiche directement dans la balise <code>&lt;img&gt;</code>.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">18</span>
+          <div>
+            <h3>Le QR code s’ajoute à une application d’authentification</h3>
+            <p class="test-action">Scannez le QR code avec Google Authenticator, Microsoft Authenticator ou une autre application TOTP (ou saisissez le secret à la main, type « basé sur le temps »).</p>
+            <p class="test-expected"><span>Attendu</span>Une entrée <strong>Batcave</strong> avec votre nom d’utilisateur, et un code à 6 chiffres qui change toutes les 30 secondes. Le QR code contient l’URI <code>otpauth://totp/Batcave:&lt;nom&gt;?secret=…&amp;issuer=Batcave</code>.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">19</span>
+          <div>
+            <h3>Secret en attente, 2FA pas encore active</h3>
+            <p class="test-action">Depuis <code>batcave-security/</code> : <code>npm run show-users</code>.</p>
+            <p class="test-expected"><span>Attendu</span>Pour ce compte : <code>secret_enregistre = oui</code> mais <code>two_factor_enabled = 0</code>. Tant que le premier code n’est pas confirmé (étape 5), le compte ne peut pas être verrouillé par erreur. Relancer l’initialisation remplace le secret en attente.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">20</span>
+          <div>
+            <h3>Une 2FA active ne peut pas être écrasée</h3>
+            <p class="test-action">Une fois la 2FA confirmée (étape 5), relancez l’initialisation pour ce compte.</p>
+            <p class="test-expected"><span>Attendu</span><code>409</code> « La double authentification est déjà active sur ce compte. » : quelqu’un qui aurait volé le mot de passe ne peut pas remplacer le secret pour désactiver la protection.</p>
+          </div>
+        </li>
+      </ol>
     </main>
   </div>
 </body>

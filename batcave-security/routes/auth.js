@@ -4,7 +4,7 @@ const db = require('../config/db');
 const { fingerprintOf } = require('../middlewares/fingerprint');
 const { logEvent } = require('../audit');
 const { checkJWT } = require('../middlewares/authCheck');
-const { CODE_MINUTES, checkCode, issueCode } = require('../services/twoFactor');
+const { checkCredentials } = require('../services/credentials');
 const {
   ACCESS_TOKEN_SECONDS,
   REFRESH_COOKIE,
@@ -13,7 +13,6 @@ const {
   findRefreshToken,
   revokeOtherRefreshTokens,
   revokeRefreshToken,
-  rememberTwoFactor,
   rotateRefreshToken,
   setAccessCookie,
   setRefreshCookie,
@@ -22,10 +21,6 @@ const {
 } = require('../services/tokens');
 
 const router = express.Router();
-
-// Hash comparé quand l'utilisateur n'existe pas : bcrypt tourne dans tous les cas,
-// le temps de réponse ne révèle donc pas si le nom d'utilisateur existe.
-const DUMMY_HASH = bcrypt.hashSync('batcave-dummy-password', 10);
 
 // Recommandation ANSSI : 12 caractères minimum, avec majuscule, minuscule, chiffre et caractère spécial.
 const STRONG_PASSWORD = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z\d]).{12,}$/;
@@ -64,14 +59,6 @@ router.post('/register', async (req, res) => {
   }
   res.status(201).json({ message: 'Justicier enregistré.' });
 });
-
-async function checkCredentials(body) {
-  const username = typeof body?.username === 'string' ? body.username.trim() : '';
-  const password = typeof body?.password === 'string' ? body.password : '';
-  const user = db.prepare('SELECT id, username, password FROM users WHERE username = ?').get(username);
-  const passwordMatches = await bcrypt.compare(password, user?.password ?? DUMMY_HASH);
-  return user && passwordMatches ? user : null;
-}
 
 router.post('/login', async (req, res) => {
   const user = await checkCredentials(req.body);
@@ -139,7 +126,7 @@ router.post('/refresh', (req, res) => {
     return handleReuse(req, res, row);
   }
 
-  const accessToken = signAccessToken({ id: row.user_id, username: row.username }, row.two_factor_verified === 1);
+  const accessToken = signAccessToken({ id: row.user_id, username: row.username });
   setAccessCookie(res, accessToken);
   setRefreshCookie(res, nextRefreshToken);
   res.json({ message: 'Jetons renouvelés.', tokenExpiresAt: verifyAccessToken(accessToken).exp * 1000 });
@@ -169,37 +156,6 @@ router.post('/change-password', checkJWT, async (req, res) => {
   db.prepare('UPDATE users SET password = ? WHERE id = ?').run(await bcrypt.hash(newPassword, 10), user.id);
   const revoked = revokeOtherRefreshTokens(user.id, findRefreshToken(req.cookies[REFRESH_COOKIE]));
   res.json({ message: `Mot de passe modifié. Autres appareils déconnectés : ${revoked}.` });
-});
-
-// Simulation du canal d'Alfred : le code est affiché dans la console du serveur, jamais renvoyé au navigateur.
-router.post('/2fa/request', checkJWT, (req, res) => {
-  const code = issueCode(req.user.id);
-  console.log(`[ALFRED] Code de double validation pour « ${req.user.username} » : ${code} (valable ${CODE_MINUTES} min)`);
-  res.json({ message: `Alfred vous a transmis un code à 6 chiffres, valable ${CODE_MINUTES} minutes.` });
-});
-
-// Les erreurs répondent 400 et non 401 : le front prendrait un 401 pour un jeton expiré.
-router.post('/2fa/verify', checkJWT, (req, res) => {
-  const result = checkCode(req.user.id, req.body?.code);
-  if (result === 'missing') {
-    return res.status(400).json({ message: 'Aucun code en attente : demandez d’abord un code à Alfred.' });
-  }
-  if (result === 'expired' || result === 'locked') {
-    return res.status(400).json({
-      message: result === 'expired' ? 'Code expiré : demandez-en un nouveau.' : 'Trop d’essais : demandez un nouveau code.',
-    });
-  }
-  if (result !== 'ok') {
-    return res.status(400).json({ message: `Code incorrect. Essais restants : ${result.invalid}.` });
-  }
-
-  const accessToken = signAccessToken(req.user, true);
-  setAccessCookie(res, accessToken);
-  const row = findRefreshToken(req.cookies[REFRESH_COOKIE]);
-  if (row) {
-    rememberTwoFactor(row);
-  }
-  res.json({ message: 'Identité confirmée.', tokenExpiresAt: verifyAccessToken(accessToken).exp * 1000 });
 });
 
 router.post('/logout', (req, res) => {

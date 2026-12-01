@@ -7,7 +7,8 @@
     "start": "node --watch server.js",
     "test": "echo \"Error: no test specified\" && exit 1",
     "promote-admin": "node scripts/promote-admin.js",
-    "show-tokens": "node scripts/show-tokens.js"
+    "show-tokens": "node scripts/show-tokens.js",
+    "show-users": "node scripts/show-users.js"
   },
   "keywords": [],
   "author": "",

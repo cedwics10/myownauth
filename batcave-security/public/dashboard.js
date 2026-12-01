@@ -9,9 +9,9 @@ const refreshProfileButton = document.getElementById('refresh-profile');
 const passwordForm = document.getElementById('password-form');
 const passwordMessage = document.getElementById('password-message');
 const twofaStatus = document.getElementById('twofa-status');
+const twofaText = document.getElementById('twofa-text');
+const twofaLink = document.getElementById('twofa-link');
 const batmobileOpen = document.getElementById('batmobile-open');
-const twofaForm = document.getElementById('twofa-form');
-const twofaRequest = document.getElementById('twofa-request');
 const batmobileMessage = document.getElementById('batmobile-message');
 const batmobileCommands = document.getElementById('batmobile-commands');
 
@@ -126,7 +126,11 @@ async function loadProfile() {
   const me = await api('/api/user/me');
   username.textContent = me.username;
   showTokenCountdown(me.tokenExpiresAt);
-  twofaStatus.textContent = `is2FAVerified : ${me.is2FAVerified}`;
+  twofaStatus.textContent = me.twoFactorEnabled ? 'active' : 'inactive';
+  twofaText.textContent = me.twoFactorEnabled
+    ? 'Votre compte est protégé par un code TOTP à 6 chiffres.'
+    : 'Votre compte n’est protégé que par un mot de passe. Activez la double authentification avec une application d’authentification.';
+  twofaLink.hidden = me.twoFactorEnabled;
 }
 
 async function loadDashboard() {
@@ -195,41 +199,13 @@ function renderBatmobile({ commands }) {
 async function openBatmobile() {
   try {
     renderBatmobile(await api('/api/user/secret-batmobile'));
-    twofaForm.hidden = true;
-    showMessage('Accès autorisé : JWT final avec is2FAVerified = true.', 'success', batmobileMessage);
+    showMessage('Accès autorisé.', 'success', batmobileMessage);
   } catch (err) {
     showMessage(err.message, 'error', batmobileMessage);
-    twofaForm.hidden = err.code !== '2FA_REQUIRED';
   }
 }
 
 batmobileOpen.addEventListener('click', openBatmobile);
-
-twofaRequest.addEventListener('click', async () => {
-  try {
-    const { message: text } = await api('/api/auth/2fa/request', { method: 'POST' });
-    showMessage(`${text} Il s’affiche dans le terminal du serveur.`, 'success', batmobileMessage);
-    twofaForm.elements.code.focus();
-  } catch (err) {
-    showMessage(err.message, 'error', batmobileMessage);
-  }
-});
-
-twofaForm.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  try {
-    const { tokenExpiresAt } = await api('/api/auth/2fa/verify', {
-      method: 'POST',
-      body: JSON.stringify({ code: twofaForm.elements.code.value.trim() }),
-    });
-    showTokenCountdown(tokenExpiresAt);
-    twofaStatus.textContent = 'is2FAVerified : true';
-    twofaForm.reset();
-    await openBatmobile();
-  } catch (err) {
-    showMessage(err.message, 'error', batmobileMessage);
-  }
-});
 
 logoutButton.addEventListener('click', async () => {
   await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});

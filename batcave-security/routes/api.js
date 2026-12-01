@@ -1,6 +1,6 @@
 const express = require('express');
 const db = require('../config/db');
-const { checkJWT, require2FA } = require('../middlewares/authCheck');
+const { checkJWT } = require('../middlewares/authCheck');
 
 const router = express.Router();
 
@@ -15,10 +15,13 @@ const gadgets = [
 router.use(checkJWT);
 
 router.get('/user/me', (req, res) => {
-  res.json({ ...req.user, tokenExpiresAt: req.tokenExpiresAt });
+  const { two_factor_enabled: twoFactorEnabled } = db
+    .prepare('SELECT two_factor_enabled FROM users WHERE id = ?')
+    .get(req.user.id);
+  res.json({ ...req.user, twoFactorEnabled: twoFactorEnabled === 1, tokenExpiresAt: req.tokenExpiresAt });
 });
 
-router.get('/user/secret-batmobile', require2FA, (req, res) => {
+router.get('/user/secret-batmobile', (req, res) => {
   res.json({
     vehicle: 'Batmobile',
     commands: [

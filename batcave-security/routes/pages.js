@@ -35,6 +35,10 @@ router.get('/dashboard.html', (req, res) => {
   res.send(renderPage(req, 'dashboard', { navTp4: 'is-active' }));
 });
 
+router.get('/setup-2fa.html', (req, res) => {
+  res.send(renderPage(req, 'setup-2fa', { navSetup2fa: 'is-active', username: req.user?.username ?? '' }));
+});
+
 router.get('/tests', (req, res) => {
   res.send(renderPage(req, 'tests', { navTests: 'is-active' }));
 });
