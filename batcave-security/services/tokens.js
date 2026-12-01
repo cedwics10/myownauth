@@ -1,0 +1,77 @@
+const crypto = require('node:crypto');
+const jwt = require('jsonwebtoken');
+const db = require('../config/db');
+
+const ACCESS_TOKEN_SECONDS = 15;
+const REFRESH_TOKEN_DAYS = 7;
+
+const ACCESS_COOKIE = 'token';
+const REFRESH_COOKIE = 'refreshToken';
+
+const baseCookie = {
+  httpOnly: true,
+  sameSite: 'strict',
+  // Secure exige HTTPS : activé seulement en production pour pouvoir tester en http://localhost.
+  secure: process.env.NODE_ENV === 'production',
+};
+// Le refreshToken n'est envoyé qu'aux routes /api/auth (refresh, logout) : il ne voyage pas à chaque requête.
+const accessCookie = { ...baseCookie, path: '/' };
+const refreshCookie = { ...baseCookie, path: '/api/auth' };
+
+// En base, on ne garde qu'une empreinte SHA-256 : une fuite de la table ne donne aucun jeton utilisable.
+function hashToken(token) {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function signAccessToken(user) {
+  return jwt.sign({ id: user.id, username: user.username }, process.env.JWT_SECRET, {
+    expiresIn: ACCESS_TOKEN_SECONDS,
+  });
+}
+
+function verifyAccessToken(token) {
+  return jwt.verify(token, process.env.JWT_SECRET);
+}
+
+const insertRefreshToken = db.prepare(`
+  INSERT INTO refresh_tokens (token_hash, user_id, ip_address, user_agent, expires_at)
+  VALUES (?, ?, ?, ?, datetime('now', ?))
+`);
+
+function createRefreshToken(user, fingerprint) {
+  const token = crypto.randomBytes(64).toString('hex');
+  insertRefreshToken.run(
+    hashToken(token),
+    user.id,
+    fingerprint.ip,
+    fingerprint.userAgent,
+    `+${REFRESH_TOKEN_DAYS} days`
+  );
+  return token;
+}
+
+function setAccessCookie(res, accessToken) {
+  res.cookie(ACCESS_COOKIE, accessToken, { ...accessCookie, maxAge: ACCESS_TOKEN_SECONDS * 1000 });
+}
+
+function setRefreshCookie(res, refreshToken) {
+  res.cookie(REFRESH_COOKIE, refreshToken, { ...refreshCookie, maxAge: REFRESH_TOKEN_DAYS * 24 * 60 * 60 * 1000 });
+}
+
+// Mêmes attributs qu'à la création (path compris), sinon le navigateur ne cible pas le bon cookie.
+function clearAuthCookies(res) {
+  res.clearCookie(ACCESS_COOKIE, accessCookie);
+  res.clearCookie(REFRESH_COOKIE, refreshCookie);
+}
+
+module.exports = {
+  ACCESS_COOKIE,
+  REFRESH_COOKIE,
+  clearAuthCookies,
+  createRefreshToken,
+  hashToken,
+  setAccessCookie,
+  setRefreshCookie,
+  signAccessToken,
+  verifyAccessToken,
+};

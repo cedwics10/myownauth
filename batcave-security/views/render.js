@@ -26,9 +26,9 @@ function render(view, values = {}) {
 
 // Valeurs communes à toutes les pages (statut du menu, entrée Administration), surchargeables.
 function renderPage(req, view, values = {}) {
-  const user = req.session?.user;
+  const { user } = req;
   return render(view, {
-    status: user ? 'SESSION ACTIVE' : 'SYSTÈME EN LIGNE',
+    status: user ? 'JETON ACTIF' : 'SYSTÈME EN LIGNE',
     adminHidden: isAdmin(user) ? '' : 'hidden',
     ...values,
   });

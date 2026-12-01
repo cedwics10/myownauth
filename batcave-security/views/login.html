@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Connexion — TP2 Batcave</title>
+  <title>Connexion — TP3 Batcave</title>
   <link rel="stylesheet" href="/batcave.css">
 </head>
 <body>
@@ -12,24 +12,25 @@
 
     <main class="content content-narrow">
       <section class="page-head">
-        <p class="eyebrow">TP2 — LE SYSTÈME DE BADGES DE LA BATCAVE // CONTRÔLE D’ACCÈS</p>
+        <p class="eyebrow">TP3 — LE SYSTÈME DE JETONS DE LA BATCAVE // CONTRÔLE D’ACCÈS</p>
         <h1>Accès à la <span>Batcave</span>.</h1>
-        <p>Présentez vos identifiants pour recevoir votre badge éphémère.</p>
+        <p>Présentez vos identifiants pour recevoir vos deux jetons : un jeton d’accès de 15 secondes et un jeton de rafraîchissement de 7 jours.</p>
       </section>
 
-      <form class="panel-form" method="post" action="/auth/login">
+      <form id="login-form" class="panel-form">
         <p class="panel-label">Identification</p>
         <label for="username">Nom d’utilisateur</label>
-        <input type="text" id="username" name="username" value="{{username}}" autocomplete="username" required autofocus>
+        <input type="text" id="username" name="username" autocomplete="username" required autofocus>
         <label for="password">Mot de passe</label>
         <input type="password" id="password" name="password" autocomplete="current-password" required>
         <button type="submit" class="button button-primary">Se connecter</button>
-        <p class="form-status" data-state="error" role="alert" {{errorHidden}}>{{error}}</p>
+        <p id="message" class="form-status" data-state="error" role="alert" hidden></p>
       </form>
 
-      <p class="form-footer">Pas encore enregistré ? <a href="/auth/register">Rejoindre le registre des justiciers</a></p>
-      <p class="form-footer">Première visite ? <a href="/tests">Comment tester le TP2</a></p>
+      <p class="form-footer">Pas encore enregistré ? <a href="/register.html">Rejoindre le registre des justiciers</a></p>
+      <p class="form-footer">Première visite ? <a href="/tests">Comment tester le TP3</a></p>
     </main>
   </div>
+  <script src="/login.js"></script>
 </body>
 </html>

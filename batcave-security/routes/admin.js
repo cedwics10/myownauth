@@ -1,6 +1,6 @@
 const express = require('express');
-const db = require('../db');
-const { isAuthenticated, requireAdmin } = require('../middlewares/authCheck');
+const db = require('../config/db');
+const { checkJWT, requireAdmin } = require('../middlewares/authCheck');
 const { escapeHtml, renderPage } = require('../views/render');
 
 const router = express.Router();
@@ -31,7 +31,7 @@ function rowHtml(event) {
   </tr>`;
 }
 
-router.use(isAuthenticated, requireAdmin);
+router.use(checkJWT, requireAdmin);
 
 router.get('/audit', (req, res) => {
   const filter = ACTIONS.includes(req.query.action) ? req.query.action : '';

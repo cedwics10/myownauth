@@ -1,5 +1,5 @@
 // Usage : npm run promote-admin -- <nom_utilisateur>
-const db = require('../db');
+const db = require('../config/db');
 
 const username = process.argv[2];
 if (!username) {

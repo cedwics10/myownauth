@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tableau de bord — TP3 Batcave</title>
+  <link rel="stylesheet" href="/batcave.css">
+</head>
+<body>
+  <div class="layout">
+    {{> sidebar}}
+
+    <main class="content">
+      <section class="page-head">
+        <div class="page-head-row">
+          <p class="eyebrow">TP3 — LE SYSTÈME DE JETONS DE LA BATCAVE // TABLEAU DE BORD</p>
+          <button id="logout" class="button button-quiet button-small" type="button">Se déconnecter</button>
+        </div>
+        <h1>Bienvenue, Justicier <span id="username">…</span></h1>
+        <p id="token-status">Vérification du jeton d’accès…</p>
+      </section>
+
+      <div class="section-heading">
+        <h2>Arsenal</h2>
+        <span id="arsenal-count">Chargement…</span>
+      </div>
+      <div id="arsenal" class="gadget-grid"></div>
+
+      <div class="section-heading">
+        <h2>Rapport de mission</h2>
+        <span>2000 caractères max.</span>
+      </div>
+      <form id="report-form" class="panel-form report-form">
+        <label for="content">Nouveau rapport</label>
+        <textarea id="content" name="content" rows="4" maxlength="2000" required placeholder="Secteur, suspects, gadgets utilisés…"></textarea>
+        <button type="submit" class="button button-primary">Transmettre</button>
+        <p id="message" class="form-status" role="status" hidden></p>
+      </form>
+    </main>
+  </div>
+  <script src="/dashboard.js"></script>
+</body>
+</html>

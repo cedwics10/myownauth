@@ -1,7 +1,7 @@
 const path = require('node:path');
 const Database = require('better-sqlite3');
 
-const db = new Database(path.join(__dirname, 'database.db'));
+const db = new Database(path.join(__dirname, '..', 'database.db'));
 // SQLite ne vérifie les clés étrangères que si on le lui demande.
 db.pragma('foreign_keys = ON');
 
@@ -28,9 +28,21 @@ db.exec(`
     user_agent TEXT NOT NULL,
     timestamp TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
+
+  CREATE TABLE IF NOT EXISTS refresh_tokens (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    token_hash TEXT NOT NULL UNIQUE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    ip_address TEXT NOT NULL,
+    user_agent TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+
+  DROP TABLE IF EXISTS sessions;
 `);
 
-// Bases créées avant le bonus 3 : la table users n'a pas encore de colonne role.
+// Bases créées avant le bonus 3 du TP2 : la table users n'a pas encore de colonne role.
 const userColumns = db.prepare('PRAGMA table_info(users)').all().map((column) => column.name);
 if (!userColumns.includes('role')) {
   db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin'))");

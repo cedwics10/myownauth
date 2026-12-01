@@ -1,4 +1,4 @@
-const db = require('./db');
+const db = require('./config/db');
 
 const insertEvent = db.prepare(
   'INSERT INTO connexions_audit (username, action, ip_address, user_agent) VALUES (?, ?, ?, ?)'
