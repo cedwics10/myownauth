@@ -5,6 +5,7 @@ const arsenalCount = document.getElementById('arsenal-count');
 const reportForm = document.getElementById('report-form');
 const message = document.getElementById('message');
 const logoutButton = document.getElementById('logout');
+const refreshProfileButton = document.getElementById('refresh-profile');
 
 let countdown;
 
@@ -14,13 +15,51 @@ function showMessage(text, state) {
   message.hidden = false;
 }
 
-// Le navigateur joint lui-même le cookie token : aucun en-tête à construire.
-async function api(url, options = {}) {
-  const response = await fetch(url, { ...options, headers: { 'Content-Type': 'application/json' } });
+let refreshInProgress = null;
+
+// Si plusieurs requêtes reçoivent un 401 en même temps, elles attendent toutes le même /refresh
+// au lieu d'en lancer un chacune.
+function refreshAccessToken() {
+  refreshInProgress ??= fetch('/api/auth/refresh', { method: 'POST' })
+    .then(async (response) => {
+      if (!response.ok) return false;
+      const { tokenExpiresAt } = await response.json();
+      showTokenCountdown(tokenExpiresAt);
+      return true;
+    })
+    .catch(() => false)
+    .finally(() => { refreshInProgress = null; });
+  return refreshInProgress;
+}
+
+function redirectToLogin() {
+  window.location.href = '/login.html';
+  return new Promise(() => {});
+}
+
+// Retry Pattern : sur un 401, la requête est mise en pause, le jeton d'accès renouvelé en tâche de fond,
+// puis la requête initiale rejouée une seule fois. Le navigateur joint lui-même les cookies.
+async function apiFetch(url, options = {}) {
+  const request = () => fetch(url, { ...options, headers: { 'Content-Type': 'application/json' } });
+
+  let response = await request();
   if (response.status === 401) {
-    window.location.href = '/login.html';
-    throw new Error('Jeton d’accès expiré.');
+    console.info(`[auth] 401 sur ${url} : jeton d’accès expiré, rafraîchissement en arrière-plan…`);
+    if (!(await refreshAccessToken())) {
+      console.warn('[auth] rafraîchissement refusé (refreshToken expiré ou révoqué) : retour à la connexion.');
+      return redirectToLogin();
+    }
+    console.info(`[auth] jeton d’accès renouvelé, rejeu de ${url}.`);
+    response = await request();
+    if (response.status === 401) {
+      return redirectToLogin();
+    }
   }
+  return response;
+}
+
+async function api(url, options = {}) {
+  const response = await apiFetch(url, options);
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.message || 'Erreur du serveur.');
   return data;
@@ -33,7 +72,7 @@ function showTokenCountdown(expiresAt) {
     const seconds = Math.max(0, Math.round((expiresAt - Date.now()) / 1000));
     tokenStatus.textContent = seconds > 0
       ? `Jeton d’accès valide encore ${seconds} s.`
-      : 'Jeton d’accès expiré : la prochaine action sur la page le révélera.';
+      : 'Jeton d’accès expiré : il sera renouvelé automatiquement à la prochaine action.';
   };
   tick();
   countdown = setInterval(tick, 1000);
@@ -66,14 +105,22 @@ function renderArsenal(gadgets) {
   arsenalCount.textContent = `${gadgets.length} élément${gadgets.length === 1 ? '' : 's'}`;
 }
 
-async function loadDashboard() {
+async function loadProfile() {
   const me = await api('/api/user/me');
   username.textContent = me.username;
   showTokenCountdown(me.tokenExpiresAt);
+}
+
+async function loadDashboard() {
+  await loadProfile();
   renderArsenal(await api('/api/secrets'));
 }
 
 loadDashboard().catch((err) => { arsenalCount.textContent = err.message; });
+
+refreshProfileButton.addEventListener('click', () => {
+  loadProfile().catch((err) => showMessage(err.message, 'error'));
+});
 
 reportForm.addEventListener('submit', async (event) => {
   event.preventDefault();

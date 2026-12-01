@@ -12,6 +12,7 @@ const {
   setAccessCookie,
   setRefreshCookie,
   signAccessToken,
+  verifyAccessToken,
 } = require('../services/tokens');
 
 const router = express.Router();
@@ -83,8 +84,9 @@ router.post('/refresh', (req, res) => {
     return res.status(401).json({ message: 'Empreinte suspecte : jeton de rafraîchissement révoqué.' });
   }
 
-  setAccessCookie(res, signAccessToken({ id: row.user_id, username: row.username }));
-  res.json({ message: 'Jeton d’accès renouvelé.' });
+  const accessToken = signAccessToken({ id: row.user_id, username: row.username });
+  setAccessCookie(res, accessToken);
+  res.json({ message: 'Jeton d’accès renouvelé.', tokenExpiresAt: verifyAccessToken(accessToken).exp * 1000 });
 });
 
 router.post('/logout', (req, res) => {

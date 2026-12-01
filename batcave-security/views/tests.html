@@ -74,7 +74,7 @@
           <div>
             <h3>Expiration après 15 secondes</h3>
             <p class="test-action">Attendez la fin du compte à rebours, puis transmettez un rapport ou rechargez la page.</p>
-            <p class="test-expected"><span>Attendu</span>Le cookie <code>token</code> a disparu des DevTools, <code>refreshToken</code> est toujours là. L’API répond <code>401</code> « Jeton d’accès absent » et vous renvoie à la connexion : c’est normal à ce stade, le rafraîchissement automatique arrive aux étapes 3 et 4.</p>
+            <p class="test-expected"><span>Attendu</span>Le cookie <code>token</code> a disparu des DevTools, <code>refreshToken</code> est toujours là. L’API répond <code>401</code> « Jeton d’accès absent » sans le rafraîchissement automatique de l’étape 4, il faudrait se reconnecter. Depuis l’étape 4, voir les tests 12 à 14.</p>
           </div>
         </li>
       </ol>
@@ -122,6 +122,37 @@
             <h3>Jeton rejoué depuis un autre appareil</h3>
             <p class="test-action">Connecté, copiez la valeur du cookie <code>refreshToken</code> et rejouez-la avec la commande du test 10 <strong>sans vous déconnecter</strong> : curl n’a ni votre navigateur ni votre user-agent.</p>
             <p class="test-expected"><span>Attendu</span><code>401</code> « Empreinte suspecte », une alerte <code>[ALERTE]</code> dans le terminal du serveur, une ligne <code>FRAUD</code> dans le journal d’audit, et la ligne supprimée de <code>refresh_tokens</code> : le vrai propriétaire devra se reconnecter.</p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="section-heading test-note">
+        <h2>Étape 4 : résilience du frontend</h2>
+        <span>Retry Pattern</span>
+      </div>
+      <ol class="test-list">
+        <li class="test-step">
+          <span class="test-number">12</span>
+          <div>
+            <h3>Clic après expiration : rafraîchissement transparent</h3>
+            <p class="test-action">Sur le <a href="/dashboard.html">tableau de bord</a>, attendez la fin du compte à rebours (le cookie <code>token</code> disparaît), puis cliquez sur « Actualiser mon profil » ou transmettez un rapport.</p>
+            <p class="test-expected"><span>Attendu</span>Dans la Console : <code>[auth] 401 sur /api/user/me : jeton d’accès expiré, rafraîchissement en arrière-plan…</code> puis <code>[auth] jeton d’accès renouvelé, rejeu de /api/user/me.</code> Dans Réseau : <code>401</code> → <code>POST /api/auth/refresh 200</code> → <code>200</code>. Le cookie <code>token</code> réapparaît, le compte à rebours repart à 15 s, aucune déconnexion.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">13</span>
+          <div>
+            <h3>Rechargement après expiration</h3>
+            <p class="test-action">Attendez de nouveau 15 s, puis rechargez la page (<kbd>F5</kbd>).</p>
+            <p class="test-expected"><span>Attendu</span>Même scénario dans la Console, et la page s’affiche avec « Bienvenue, Justicier &lt;votre nom&gt; » et l’arsenal : les données restent affichées sans repasser par la connexion.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">14</span>
+          <div>
+            <h3>Rafraîchissement impossible : retour à la connexion</h3>
+            <p class="test-action">Supprimez le cookie <code>refreshToken</code> dans Application → Cookies (ou déconnectez-vous dans un autre onglet), attendez l’expiration du jeton d’accès puis cliquez sur « Actualiser mon profil ».</p>
+            <p class="test-expected"><span>Attendu</span><code>[auth] rafraîchissement refusé (refreshToken expiré ou révoqué) : retour à la connexion.</code> puis redirection vers <code>login.html</code>.</p>
           </div>
         </li>
       </ol>
