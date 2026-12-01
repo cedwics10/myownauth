@@ -15,8 +15,8 @@ function authenticate(req) {
     return { error: 'Jeton d’accès absent.' };
   }
   try {
-    const { id, username, exp } = verifyAccessToken(token);
-    return { user: { id, username }, expiresAt: exp * 1000 };
+    const { id, username, is2FAVerified, exp } = verifyAccessToken(token);
+    return { user: { id, username, is2FAVerified: is2FAVerified === true }, expiresAt: exp * 1000 };
   } catch (err) {
     return { error: err.name === 'TokenExpiredError' ? 'Jeton d’accès expiré.' : 'Jeton d’accès invalide.' };
   }
@@ -62,6 +62,15 @@ const PAGE_RETRY = `<!doctype html><meta charset="utf-8"><title>Renouvellement d
   }
 </script>`;
 
+// À placer après checkJWT. 403 et non 401 : le jeton est valide, c'est la preuve d'identité qui manque ;
+// un 401 ferait lancer au front un /refresh inutile.
+function require2FA(req, res, next) {
+  if (req.user.is2FAVerified) {
+    return next();
+  }
+  res.status(403).json({ code: '2FA_REQUIRED', message: 'Double validation requise : saisissez le code transmis par Alfred.' });
+}
+
 // À placer après checkJWT.
 function requireAdmin(req, res, next) {
   if (isAdmin(req.user)) {
@@ -72,4 +81,4 @@ function requireAdmin(req, res, next) {
   res.status(403).send(renderPage(req, 'forbidden', { navAudit: 'is-active' }));
 }
 
-module.exports = { attachUser, checkJWT, isAdmin, requireAdmin };
+module.exports = { attachUser, checkJWT, isAdmin, require2FA, requireAdmin };

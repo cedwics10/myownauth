@@ -266,6 +266,53 @@
           </div>
         </li>
       </ol>
+
+      <div class="section-heading test-note">
+        <h2>Challenge 2 : double validation</h2>
+        <span>is2FAVerified</span>
+      </div>
+      <ol class="test-list">
+        <li class="test-step">
+          <span class="test-number">D1</span>
+          <div>
+            <h3>Le premier JWT n’est pas « vérifié »</h3>
+            <p class="test-action">Connectez-vous, décodez le cookie <code>token</code> (jwt.io) et regardez « Commandes critiques de la Batmobile » sur le <a href="/dashboard.html">tableau de bord</a>.</p>
+            <p class="test-expected"><span>Attendu</span>Le payload contient <code>"is2FAVerified": false</code> et la section affiche <code>is2FAVerified : false</code>.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">D2</span>
+          <div>
+            <h3>JWT valide, mais accès bloqué</h3>
+            <p class="test-action">Cliquez sur « Accéder aux commandes ».</p>
+            <p class="test-expected"><span>Attendu</span><code>GET /api/user/secret-batmobile</code> répond <code>403</code> « Double validation requise » (et pas <code>401</code> : aucun rafraîchissement n’est déclenché), et le formulaire de double validation apparaît.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">D3</span>
+          <div>
+            <h3>Le code d’Alfred</h3>
+            <p class="test-action">Cliquez sur « Demander un code à Alfred », puis lisez le terminal du serveur.</p>
+            <p class="test-expected"><span>Attendu</span>Une ligne <code>[ALFRED] Code de double validation pour « … » : 123456 (valable 5 min)</code>. Le code n’apparaît ni dans la page ni dans la réponse réseau.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">D4</span>
+          <div>
+            <h3>Mauvais code, puis bon code</h3>
+            <p class="test-action">Saisissez un code faux, puis le bon.</p>
+            <p class="test-expected"><span>Attendu</span>Code faux : <code>400</code> « Code incorrect. Essais restants : 4. » (au-delà de 5 essais, le code est détruit). Bon code : un nouveau cookie <code>token</code> dont le payload contient <code>"is2FAVerified": true</code>, puis les commandes de la Batmobile s’affichent.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">D5</span>
+          <div>
+            <h3>La validation survit au rafraîchissement</h3>
+            <p class="test-action">Attendez 15 s, puis cliquez de nouveau sur « Accéder aux commandes ». Testez aussi de réutiliser le même code une deuxième fois.</p>
+            <p class="test-expected"><span>Attendu</span>Rafraîchissement transparent puis accès direct aux commandes : <code>is2FAVerified</code> est mémorisé sur le refreshToken. Le code, lui, est à usage unique. Une nouvelle connexion repart à <code>false</code>.</p>
+          </div>
+        </li>
+      </ol>
     </main>
   </div>
 </body>

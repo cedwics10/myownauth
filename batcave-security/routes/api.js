@@ -1,6 +1,6 @@
 const express = require('express');
 const db = require('../config/db');
-const { checkJWT } = require('../middlewares/authCheck');
+const { checkJWT, require2FA } = require('../middlewares/authCheck');
 
 const router = express.Router();
 
@@ -16,6 +16,18 @@ router.use(checkJWT);
 
 router.get('/user/me', (req, res) => {
   res.json({ ...req.user, tokenExpiresAt: req.tokenExpiresAt });
+});
+
+router.get('/user/secret-batmobile', require2FA, (req, res) => {
+  res.json({
+    vehicle: 'Batmobile',
+    commands: [
+      { name: 'Mode furtif', desc: 'Moteurs électriques, signature thermique masquée.' },
+      { name: 'Blindage d’assaut', desc: 'Déploiement des plaques composites en 0,4 s.' },
+      { name: 'Pilote automatique', desc: 'Retour à la Batcave par l’itinéraire le plus discret.' },
+      { name: 'Autodestruction', desc: 'Séquence de 30 s, annulable par Alfred uniquement.' },
+    ],
+  });
 });
 
 router.get('/secrets', (req, res) => {

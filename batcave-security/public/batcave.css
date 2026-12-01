@@ -108,7 +108,12 @@ small { color: var(--faint); font-size: 11px; }
 .gadget-icon { display: block; margin: 28px 0 16px; color: var(--accent); font-size: 22px; }
 .report-form { max-width: 760px; margin-top: 20px; }
 .report-form .button { align-self: flex-start; }
-.report-form + .section-heading { margin-top: 56px; }
+.report-form + .section-heading, #batmobile-commands + .section-heading { margin-top: 56px; }
+.report-form > p:not(.form-status) { margin: 0; }
+#batmobile-commands { margin-bottom: 0; }
+.twofa { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+.twofa .button { align-self: flex-start; }
+.twofa input { max-width: 220px; font-family: var(--mono); letter-spacing: .3em; }
 
 /* ---------- Accueil ---------- */
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr); gap: clamp(40px, 5vw, 96px); align-items: stretch; }

@@ -36,8 +36,16 @@ db.exec(`
     ip_address TEXT NOT NULL,
     user_agent TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'used')),
+    two_factor_verified INTEGER NOT NULL DEFAULT 0,
     expires_at TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+
+  CREATE TABLE IF NOT EXISTS two_factor_codes (
+    user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    code_hash TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    expires_at TEXT NOT NULL
   );
 
   DROP TABLE IF EXISTS sessions;
@@ -53,6 +61,9 @@ if (!userColumns.includes('role')) {
 const refreshColumns = db.prepare('PRAGMA table_info(refresh_tokens)').all().map((column) => column.name);
 if (!refreshColumns.includes('status')) {
   db.exec("ALTER TABLE refresh_tokens ADD COLUMN status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'used'))");
+}
+if (!refreshColumns.includes('two_factor_verified')) {
+  db.exec('ALTER TABLE refresh_tokens ADD COLUMN two_factor_verified INTEGER NOT NULL DEFAULT 0');
 }
 
 module.exports = db;

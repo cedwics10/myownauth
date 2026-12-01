@@ -23,8 +23,9 @@ function hashToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-function signAccessToken(user) {
-  return jwt.sign({ id: user.id, username: user.username }, process.env.JWT_SECRET, {
+// is2FAVerified vaut false au login : seule la route /api/auth/2fa/verify délivre un jeton à true.
+function signAccessToken(user, is2FAVerified = false) {
+  return jwt.sign({ id: user.id, username: user.username, is2FAVerified }, process.env.JWT_SECRET, {
     expiresIn: ACCESS_TOKEN_SECONDS,
   });
 }
@@ -34,17 +35,18 @@ function verifyAccessToken(token) {
 }
 
 const insertRefreshToken = db.prepare(`
-  INSERT INTO refresh_tokens (token_hash, user_id, ip_address, user_agent, expires_at)
-  VALUES (?, ?, ?, ?, datetime('now', ?))
+  INSERT INTO refresh_tokens (token_hash, user_id, ip_address, user_agent, two_factor_verified, expires_at)
+  VALUES (?, ?, ?, ?, ?, datetime('now', ?))
 `);
 
-function createRefreshToken(user, fingerprint) {
+function createRefreshToken(user, fingerprint, twoFactorVerified = false) {
   const token = crypto.randomBytes(64).toString('hex');
   insertRefreshToken.run(
     hashToken(token),
     user.id,
     fingerprint.ip,
     fingerprint.userAgent,
+    twoFactorVerified ? 1 : 0,
     `+${REFRESH_TOKEN_DAYS} days`
   );
   return token;
@@ -52,7 +54,8 @@ function createRefreshToken(user, fingerprint) {
 
 const selectRefreshToken = db.prepare(`
   SELECT refresh_tokens.id, refresh_tokens.user_id, refresh_tokens.ip_address, refresh_tokens.user_agent,
-         refresh_tokens.status, refresh_tokens.expires_at > datetime('now') AS valid, users.username
+         refresh_tokens.status, refresh_tokens.two_factor_verified,
+         refresh_tokens.expires_at > datetime('now') AS valid, users.username
   FROM refresh_tokens JOIN users ON users.id = refresh_tokens.user_id
   WHERE refresh_tokens.token_hash = ?
 `);
@@ -93,8 +96,15 @@ const rotateRefreshToken = db.transaction((row, fingerprint) => {
   if (markUsed.run(row.id).changes === 0) {
     return null;
   }
-  return createRefreshToken({ id: row.user_id }, fingerprint);
+  return createRefreshToken({ id: row.user_id }, fingerprint, row.two_factor_verified === 1);
 });
+
+const markTwoFactorVerified = db.prepare('UPDATE refresh_tokens SET two_factor_verified = 1 WHERE id = ?');
+
+// La validation 2FA est mémorisée sur le refreshToken : les jetons d'accès renouvelés ensuite la conservent.
+function rememberTwoFactor(row) {
+  markTwoFactorVerified.run(row.id);
+}
 
 function setAccessCookie(res, accessToken) {
   res.cookie(ACCESS_COOKIE, accessToken, { ...accessCookie, maxAge: ACCESS_TOKEN_SECONDS * 1000 });
@@ -119,6 +129,7 @@ module.exports = {
   hashToken,
   revokeOtherRefreshTokens,
   revokeRefreshToken,
+  rememberTwoFactor,
   rotateRefreshToken,
   setAccessCookie,
   setRefreshCookie,
