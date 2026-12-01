@@ -2,8 +2,19 @@ const express = require('express');
 const QRCode = require('qrcode');
 const db = require('../config/db');
 const { checkCredentials } = require('../services/credentials');
-const { ISSUER, authenticator, isValidTotp } = require('../services/totp');
-const { revokeOtherRefreshTokens } = require('../services/tokens');
+const { ISSUER, LOCK_MINUTES, authenticator, isValidTotp, verifyTotpForLogin } = require('../services/totp');
+const { fingerprintOf } = require('../middlewares/fingerprint');
+const { logEvent } = require('../audit');
+const {
+  MFA_COOKIE,
+  clearMfaCookie,
+  createRefreshToken,
+  revokeOtherRefreshTokens,
+  setAccessCookie,
+  setRefreshCookie,
+  signAccessToken,
+  verifyMfaChallenge,
+} = require('../services/tokens');
 
 const router = express.Router();
 
@@ -59,6 +70,53 @@ router.post('/confirm-2fa', (req, res) => {
   // Les sessions ouvertes avec le mot de passe seul sont fermées : la prochaine connexion exigera le code.
   revokeOtherRefreshTokens(user.id, null);
   res.json({ message: 'Double authentification activée : un code sera désormais demandé à chaque connexion.' });
+});
+
+// Étape 7 : second verrou. Seule cette route délivre les jetons d'accès et de rafraîchissement au navigateur.
+router.post('/verify-2fa', (req, res) => {
+  // 2. Nom d'utilisateur et code TOTP saisis.
+  const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
+  const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+
+  // Le jeton de défi déposé par /login prouve que le mot de passe vient d'être validé pour CE compte.
+  // Sans lui, un nom d'utilisateur et un code suffiraient : la 2FA ne serait plus qu'un seul facteur.
+  let challenge;
+  try {
+    challenge = verifyMfaChallenge(req.cookies[MFA_COOKIE]);
+  } catch {
+    return res.status(401).json({ code: 'CHALLENGE_EXPIRED', message: 'Session de connexion expirée : saisissez de nouveau votre mot de passe.' });
+  }
+  if (challenge.username !== username) {
+    return res.status(401).json({ code: 'CHALLENGE_EXPIRED', message: 'Session de connexion expirée : saisissez de nouveau votre mot de passe.' });
+  }
+
+  // 3. Secret TOTP de l'utilisateur.
+  const user = db
+    .prepare('SELECT id, username, two_factor_secret, two_factor_enabled FROM users WHERE id = ?')
+    .get(challenge.id);
+  if (!user || user.two_factor_enabled !== 1) {
+    return res.status(401).json({ code: 'CHALLENGE_EXPIRED', message: 'Session de connexion expirée : saisissez de nouveau votre mot de passe.' });
+  }
+
+  // 4. Vérification du code par rapport à l'heure actuelle (authenticator.check, tolérance C−1 à C+1).
+  const result = verifyTotpForLogin(user, code);
+  if (result === 'locked') {
+    logEvent('FRAUD', user.username, fingerprintOf(req));
+    clearMfaCookie(res);
+    return res.status(429).json({ message: `Trop de codes incorrects : double authentification bloquée ${LOCK_MINUTES} minutes.` });
+  }
+  // 5. Code faux ou expiré : 401.
+  if (result !== 'ok') {
+    return res.status(401).json({ message: 'Code invalide ou expiré.' });
+  }
+
+  // 6. Authentification complète : jeton d'accès (15 min) et jeton de rafraîchissement dans les cookies sécurisés.
+  const fingerprint = fingerprintOf(req);
+  clearMfaCookie(res);
+  setAccessCookie(res, signAccessToken(user));
+  setRefreshCookie(res, createRefreshToken(user, fingerprint));
+  logEvent('LOGIN', user.username, fingerprint);
+  res.json({ message: 'Connexion réussie.', user: { id: user.id, username: user.username } });
 });
 
 module.exports = router;

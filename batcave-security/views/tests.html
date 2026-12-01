@@ -297,6 +297,53 @@
           </div>
         </li>
       </ol>
+
+      <div class="section-heading test-note">
+        <h2>Étape 7 : validation finale</h2>
+        <span>POST /api/verify-2fa</span>
+      </div>
+      <ol class="test-list">
+        <li class="test-step">
+          <span class="test-number">30</span>
+          <div>
+            <h3>Connexion complète en deux verrous</h3>
+            <p class="test-action">Sur <a href="/login.html">la page de connexion</a>, saisissez le mot de passe d’un compte dont la 2FA est active, puis le code de l’application.</p>
+            <p class="test-expected"><span>Attendu</span>Le champ « Code à 6 chiffres » apparaît après le mot de passe. Avec le bon code : <code>POST /api/verify-2fa</code> répond <code>200</code>, les cookies <code>token</code> (15 min) et <code>refreshToken</code> (7 jours) apparaissent, <code>mfaChallenge</code> disparaît, et le tableau de bord s’ouvre. Le <a href="/admin/audit">journal d’audit</a> enregistre un <code>LOGIN</code>.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">31</span>
+          <div>
+            <h3>Code faux : 401</h3>
+            <p class="test-action">Après le mot de passe, saisissez <code>000000</code>.</p>
+            <p class="test-expected"><span>Attendu</span><code>401</code> « Code invalide ou expiré. », aucun cookie <code>token</code> : il suffit de ressaisir le bon code.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">32</span>
+          <div>
+            <h3>Impossible de sauter le mot de passe</h3>
+            <p class="test-action">Sans passer par la connexion, envoyez directement un nom d’utilisateur et un code :<br><code>curl.exe -X POST -H "Content-Type: application/json" -d "{\"username\":\"&lt;nom&gt;\",\"code\":\"&lt;code actuel&gt;\"}" http://localhost:3000/api/verify-2fa</code></p>
+            <p class="test-expected"><span>Attendu</span><code>401</code> « Session de connexion expirée » même avec le bon code : sans le cookie <code>mfaChallenge</code> délivré par un mot de passe correct, le code TOTP seul ne suffit pas. Même refus si le nom envoyé ne correspond pas au compte du défi, ou après 5 minutes.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">33</span>
+          <div>
+            <h3>Force brute bloquée</h3>
+            <p class="test-action">Après le mot de passe, saisissez cinq codes faux d’affilée, puis le bon.</p>
+            <p class="test-expected"><span>Attendu</span>Au cinquième échec : <code>429</code> « Trop de codes incorrects », retour au mot de passe, une ligne <code>FRAUD</code> dans le journal d’audit. Pendant 15 minutes, même le bon code est refusé, y compris par <code>/api/auth/token</code> (le compteur est en base, il survit à un redémarrage).</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">34</span>
+          <div>
+            <h3>Le reste fonctionne avec la session obtenue</h3>
+            <p class="test-action">Une fois connecté : tableau de bord, « Actualiser mon profil », commandes de la Batmobile, puis déconnexion.</p>
+            <p class="test-expected"><span>Attendu</span>Tout répond normalement ; le rafraîchissement automatique des jetons continue de fonctionner (testez avec <code>ACCESS_TOKEN_TTL=15</code>), et la déconnexion supprime le refreshToken en base.</p>
+          </div>
+        </li>
+      </ol>
     </main>
   </div>
 </body>

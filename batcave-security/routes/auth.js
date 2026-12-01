@@ -5,7 +5,7 @@ const { fingerprintOf } = require('../middlewares/fingerprint');
 const { logEvent } = require('../audit');
 const { checkJWT } = require('../middlewares/authCheck');
 const { checkCredentials } = require('../services/credentials');
-const { isValidTotp } = require('../services/totp');
+const { LOCK_MINUTES, verifyTotpForLogin } = require('../services/totp');
 const {
   ACCESS_TOKEN_SECONDS,
   REFRESH_COOKIE,
@@ -98,7 +98,12 @@ router.post('/token', async (req, res) => {
   if (user.two_factor_enabled !== 1) {
     return res.status(403).json(TWO_FACTOR_REQUIRED);
   }
-  if (!isValidTotp(req.body?.code, user.two_factor_secret)) {
+  const totp = verifyTotpForLogin(user, typeof req.body?.code === 'string' ? req.body.code.trim() : '');
+  if (totp === 'locked') {
+    logEvent('FRAUD', user.username, fingerprintOf(req));
+    return res.status(429).json({ message: `Trop de codes incorrects : double authentification bloquée ${LOCK_MINUTES} minutes.` });
+  }
+  if (totp !== 'ok') {
     return res.status(401).json({ message: 'Code de double authentification invalide ou expiré.' });
   }
   logEvent('LOGIN', user.username, fingerprintOf(req));

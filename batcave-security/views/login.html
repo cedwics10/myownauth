@@ -28,6 +28,16 @@
         <a id="setup-link" class="button button-quiet" href="/setup-2fa.html" hidden>Activer la double authentification</a>
       </form>
 
+      <form id="totp-form" class="panel-form" hidden>
+        <p class="panel-label">Second verrou</p>
+        <p id="totp-intro">Mot de passe validé. Saisissez le code affiché par votre application d’authentification.</p>
+        <label for="code">Code à 6 chiffres</label>
+        <input type="text" id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+        <button type="submit" class="button button-primary">Valider</button>
+        <button id="totp-back" type="button" class="button button-quiet">Changer de compte</button>
+        <p id="totp-message" class="form-status" data-state="error" role="alert" hidden></p>
+      </form>
+
       <p class="form-footer">Pas encore enregistré ? <a href="/register.html">Rejoindre le registre des justiciers</a></p>
       <p class="form-footer">Première visite ? <a href="/tests">Comment tester le TP4</a></p>
     </main>
