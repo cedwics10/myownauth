@@ -2,6 +2,7 @@ const db = require('../config/db');
 const { ACCESS_COOKIE, verifyAccessToken } = require('../services/tokens');
 
 const selectRole = db.prepare('SELECT role FROM users WHERE id = ?');
+const selectTokenVersion = db.prepare('SELECT token_version FROM users WHERE id = ?');
 
 // Le rôle est relu en base à chaque requête : il n'est pas dans le JWT, une rétrogradation
 // prend donc effet immédiatement, sans attendre l'expiration du jeton.
@@ -32,7 +33,11 @@ function authenticate(req) {
     return { error: 'Jeton d’accès absent.', viaHeader };
   }
   try {
-    const { id, username, exp } = verifyAccessToken(token);
+    const { id, username, ver, exp } = verifyAccessToken(token);
+    // Signature valide ne suffit pas : après un vol détecté, la version en base a augmenté.
+    if (selectTokenVersion.get(id)?.token_version !== ver) {
+      return { error: 'Jeton d’accès révoqué.', viaHeader };
+    }
     return { user: { id, username }, expiresAt: exp * 1000 };
   } catch (err) {
     return {

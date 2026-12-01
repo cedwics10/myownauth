@@ -6,7 +6,7 @@ const db = require('../config/db');
 const DUMMY_HASH = bcrypt.hashSync('batcave-dummy-password', 10);
 
 const selectUser = db.prepare(`
-  SELECT id, username, password, two_factor_secret, two_factor_enabled FROM users WHERE username = ?
+  SELECT id, username, password, two_factor_secret, two_factor_enabled, token_version FROM users WHERE username = ?
 `);
 
 // Premier facteur (ce que je sais) : renvoie l'utilisateur si le mot de passe est bon, sinon null.

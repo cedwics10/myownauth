@@ -12,7 +12,8 @@ db.exec(`
     password TEXT NOT NULL,
     role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
     two_factor_secret TEXT,
-    two_factor_enabled INTEGER NOT NULL DEFAULT 0
+    two_factor_enabled INTEGER NOT NULL DEFAULT 0,
+    token_version INTEGER NOT NULL DEFAULT 0
   );
 
   CREATE TABLE IF NOT EXISTS reports (
@@ -66,6 +67,10 @@ if (!userColumns.includes('two_factor_secret')) {
 }
 if (!userColumns.includes('two_factor_enabled')) {
   db.exec('ALTER TABLE users ADD COLUMN two_factor_enabled INTEGER NOT NULL DEFAULT 0');
+}
+// Challenge 1 du TP4 : version des jetons d'accès, incrémentée pour tous les révoquer d'un coup.
+if (!userColumns.includes('token_version')) {
+  db.exec('ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0');
 }
 
 // Bases créées avant le challenge 1 du TP3 : pas encore de statut sur les refreshTokens.

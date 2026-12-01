@@ -12,6 +12,7 @@ const {
   clearAuthCookies,
   createRefreshToken,
   findRefreshToken,
+  revokeAllSessions,
   revokeOtherRefreshTokens,
   revokeRefreshToken,
   rotateRefreshToken,
@@ -110,13 +111,14 @@ router.post('/token', async (req, res) => {
   res.json({ token_type: 'Bearer', access_token: signAccessToken(user), expires_in: ACCESS_TOKEN_SECONDS });
 });
 
-// Un jeton déjà utilisé qui revient : l'attaquant et la victime possèdent le même. On ne peut pas
-// savoir lequel est le vrai propriétaire, donc tous les appareils de l'utilisateur sont déconnectés.
+// Challenge 1 : un jeton déjà utilisé qui revient signifie que l'attaquant et la victime possèdent le même.
+// On ne peut pas savoir lequel est le vrai propriétaire : tous les deux sont déconnectés et devront
+// repasser par le mot de passe et la 2FA.
 function handleReuse(req, res, row) {
-  const revoked = revokeOtherRefreshTokens(row.user_id, null);
+  const revoked = revokeAllSessions(row.user_id);
   console.warn(
-    `[ALERTE] Réutilisation d’un refreshToken déjà utilisé pour « ${row.username} » : `
-    + `vol probable, ${revoked} jeton(s) révoqué(s), tous les appareils sont déconnectés.`
+    `[ALERTE] Réutilisation d’un refreshToken déjà utilisé pour « ${row.username} » : vol probable, `
+    + `${revoked} jeton(s) de rafraîchissement actif(s) révoqué(s), jetons d’accès invalidés.`
   );
   logEvent('FRAUD', row.username, fingerprintOf(req));
   clearAuthCookies(res);
@@ -158,7 +160,7 @@ router.post('/refresh', (req, res) => {
     return handleReuse(req, res, row);
   }
 
-  const accessToken = signAccessToken({ id: row.user_id, username: row.username });
+  const accessToken = signAccessToken({ id: row.user_id, username: row.username, token_version: row.token_version });
   setAccessCookie(res, accessToken);
   setRefreshCookie(res, nextRefreshToken);
   res.json({ message: 'Jetons renouvelés.', tokenExpiresAt: verifyAccessToken(accessToken).exp * 1000 });

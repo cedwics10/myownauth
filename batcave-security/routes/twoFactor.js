@@ -92,7 +92,7 @@ router.post('/verify-2fa', (req, res) => {
 
   // 3. Secret TOTP de l'utilisateur.
   const user = db
-    .prepare('SELECT id, username, two_factor_secret, two_factor_enabled FROM users WHERE id = ?')
+    .prepare('SELECT id, username, two_factor_secret, two_factor_enabled, token_version FROM users WHERE id = ?')
     .get(challenge.id);
   if (!user || user.two_factor_enabled !== 1) {
     return res.status(401).json({ code: 'CHALLENGE_EXPIRED', message: 'Session de connexion expirée : saisissez de nouveau votre mot de passe.' });

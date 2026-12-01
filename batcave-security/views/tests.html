@@ -344,6 +344,54 @@
           </div>
         </li>
       </ol>
+
+      <div class="section-heading test-note">
+        <h2>Challenge 1 : détection de vol de jetons</h2>
+        <span>révocation automatique par rejeu</span>
+      </div>
+      <p>Scénario de l’énoncé : le pirate intercepte un refreshToken <strong>avant</strong> qu’il soit consommé et l’utilise le premier. Il obtient un jeton d’accès valide. Quand Batman présente ensuite le même refreshToken, le serveur comprend qu’il y a eu vol.</p>
+      <ol class="test-list">
+        <li class="test-step">
+          <span class="test-number">C1</span>
+          <div>
+            <h3>Chaque rafraîchissement laisse une trace</h3>
+            <p class="test-action">Connecté (mot de passe + code), avec <code>ACCESS_TOKEN_TTL=15</code> dans <code>.env</code>, attendez 15 s, cliquez sur « Actualiser mon profil », puis lancez <code>npm run show-tokens</code>.</p>
+            <p class="test-expected"><span>Attendu</span>L’ancien refreshToken est passé en <code>used</code> (conservé jusqu’à sa date d’expiration théorique), un nouveau est <code>active</code>, et le cookie <code>refreshToken</code> a changé de valeur.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">C2</span>
+          <div>
+            <h3>Le pirate utilise le jeton le premier</h3>
+            <p class="test-action">Copiez la valeur du cookie <code>refreshToken</code>. Depuis un terminal, rejouez-la avec le même user-agent que votre navigateur (le pirate l’a usurpé) :<br><code>curl.exe -i -A "&lt;votre user-agent&gt;" -b "refreshToken=&lt;valeur&gt;" -X POST http://localhost:3000/api/auth/refresh</code></p>
+            <p class="test-expected"><span>Attendu</span><code>200</code> et un nouveau cookie <code>token</code> dans la réponse : le pirate a obtenu un jeton d’accès valide, et le jeton copié est désormais <code>used</code>.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">C3</span>
+          <div>
+            <h3>Batman présente le même jeton : alerte</h3>
+            <p class="test-action">Dans le navigateur, attendez la fin du compte à rebours et cliquez sur « Actualiser mon profil » (le navigateur présente l’ancien refreshToken).</p>
+            <p class="test-expected"><span>Attendu</span><code>401</code> « Réutilisation détectée », une alerte <code>[ALERTE] Réutilisation d’un refreshToken…</code> dans le terminal du serveur, une ligne <code>FRAUD</code> dans le journal d’audit, et le retour à la connexion.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">C4</span>
+          <div>
+            <h3>Le pirate est déconnecté immédiatement</h3>
+            <p class="test-action">Avec le jeton d’accès obtenu au test C2 : <code>curl.exe -H "Authorization: Bearer &lt;jeton&gt;" http://localhost:3000/api/user/me</code>. Rejouez aussi son nouveau refreshToken.</p>
+            <p class="test-expected"><span>Attendu</span><code>401</code> « Jeton d’accès révoqué » bien que le JWT ne soit pas expiré : la version des jetons de l’utilisateur (<code>token_version</code>) a été incrémentée. Son refreshToken est refusé aussi : <code>npm run show-tokens</code> ne montre plus aucun jeton <code>active</code> pour ce compte, seulement des <code>used</code> gardés comme trace.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">C5</span>
+          <div>
+            <h3>Retour par la MFA</h3>
+            <p class="test-action">Reconnectez-vous.</p>
+            <p class="test-expected"><span>Attendu</span>Mot de passe puis code TOTP obligatoires ; la nouvelle session fonctionne normalement. Un nouveau rejeu de l’ancien jeton volé est toujours détecté (nouvelle ligne <code>FRAUD</code>).</p>
+          </div>
+        </li>
+      </ol>
     </main>
   </div>
 </body>

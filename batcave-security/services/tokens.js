@@ -36,8 +36,9 @@ function hashToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
+// ver : la version des jetons de l'utilisateur au moment de la signature (voir revokeAllSessions).
 function signAccessToken(user) {
-  return jwt.sign({ id: user.id, username: user.username }, process.env.JWT_SECRET, {
+  return jwt.sign({ id: user.id, username: user.username, ver: user.token_version }, process.env.JWT_SECRET, {
     expiresIn: ACCESS_TOKEN_SECONDS,
     audience: ACCESS_AUDIENCE,
   });
@@ -82,7 +83,7 @@ function createRefreshToken(user, fingerprint) {
 const selectRefreshToken = db.prepare(`
   SELECT refresh_tokens.id, refresh_tokens.user_id, refresh_tokens.ip_address, refresh_tokens.user_agent,
          refresh_tokens.status, refresh_tokens.expires_at > datetime('now') AS valid,
-         users.username, users.two_factor_enabled
+         users.username, users.two_factor_enabled, users.token_version
   FROM refresh_tokens JOIN users ON users.id = refresh_tokens.user_id
   WHERE refresh_tokens.token_hash = ?
 `);
@@ -113,6 +114,17 @@ const deleteOtherRefreshTokens = db.prepare('DELETE FROM refresh_tokens WHERE us
 function revokeOtherRefreshTokens(userId, keepRow) {
   return deleteOtherRefreshTokens.run(userId, keepRow?.id ?? null).changes;
 }
+
+const deleteActiveRefreshTokens = db.prepare("DELETE FROM refresh_tokens WHERE user_id = ? AND status = 'active'");
+const bumpTokenVersion = db.prepare('UPDATE users SET token_version = token_version + 1 WHERE id = ?');
+
+// Vol détecté : tous les refreshTokens actifs sont supprimés (plus aucun renouvellement possible), les « used »
+// restent en base jusqu'à expiration pour repérer un nouveau rejeu, et la version des jetons est incrémentée :
+// les JWT d'accès déjà émis, celui du pirate compris, deviennent invalides immédiatement au lieu de vivre 15 min.
+const revokeAllSessions = db.transaction((userId) => {
+  bumpTokenVersion.run(userId);
+  return deleteActiveRefreshTokens.run(userId).changes;
+});
 
 const markUsed = db.prepare("UPDATE refresh_tokens SET status = 'used' WHERE id = ? AND status = 'active'");
 
@@ -150,6 +162,7 @@ module.exports = {
   createRefreshToken,
   findRefreshToken,
   hashToken,
+  revokeAllSessions,
   revokeOtherRefreshTokens,
   revokeRefreshToken,
   rotateRefreshToken,
