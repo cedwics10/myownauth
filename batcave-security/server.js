@@ -2,6 +2,8 @@ require('dotenv').config({ quiet: true });
 const path = require('node:path');
 const express = require('express');
 const session = require('express-session');
+const db = require('./db');
+const SqliteSessionStore = require('./stores/SqliteSessionStore');
 const authRouter = require('./routes/auth');
 const batcaveRouter = require('./routes/batcave');
 
@@ -19,6 +21,8 @@ app.use(
   session({
     name: 'bat_identity',
     secret: SESSION_SECRET,
+    // Sessions écrites dans la table sessions de database.db : elles survivent à un redémarrage.
+    store: new SqliteSessionStore(db),
     resave: false,
     // Pas de cookie tant que l'utilisateur ne s'est pas connecté.
     saveUninitialized: false,

@@ -14,7 +14,16 @@ const gadgets = [
 ];
 
 router.get('/', (req, res) => {
-  res.redirect(req.session.user ? '/bat-computer' : '/auth/login');
+  const user = req.session.user;
+  res.send(render('home', {
+    navHome: 'is-active',
+    status: user ? 'SESSION ACTIVE' : 'SYSTÈME EN LIGNE',
+    cta: user ? 'Ouvrir le Bat-Computer' : 'Se connecter',
+    signal: user ? 'ON' : 'OFF',
+    signalState: user ? 'on' : 'off',
+    signalTitle: user ? `BADGE ACTIF // ${user.username}` : 'AUCUN BADGE',
+    signalText: user ? 'Session reconnue par le serveur.' : 'Connectez-vous pour recevoir votre badge.',
+  }));
 });
 
 router.get('/bat-computer', isAuthenticated, (req, res) => {

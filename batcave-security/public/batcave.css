@@ -106,6 +106,22 @@ small { color: var(--faint); font-size: 11px; }
 .report-form { max-width: 760px; margin-top: 20px; }
 .report-form .button { align-self: flex-start; }
 
+/* ---------- Accueil ---------- */
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr); gap: clamp(40px, 5vw, 96px); align-items: stretch; }
+.hero-grid h1 { font-size: clamp(48px, 7vw, 96px); }
+.hero-copy { display: flex; flex-direction: column; justify-content: flex-end; }
+.hero-lede { max-width: 600px; margin: 30px 0; font-size: 17px; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 14px; }
+.signal-panel { display: flex; flex-direction: column; min-height: 460px; padding: clamp(28px, 3vw, 44px); border: 1px solid var(--line); background: radial-gradient(circle at 50% 45%, #1f3a2c 0, transparent 60%), var(--surface); }
+.signal-ring { display: grid; place-items: center; width: clamp(170px, 16vw, 260px); aspect-ratio: 1; margin: auto; border: 1px solid #4f8a6a; border-radius: 50%; color: var(--accent); font-family: var(--mono); font-size: clamp(36px, 3.5vw, 56px); box-shadow: 0 0 0 18px #1d2a25, 0 0 0 19px #405145, 0 0 0 44px #18241f, 0 0 0 45px #2c3a35; }
+.signal-ring[data-state='off'] { color: var(--faint); border-color: var(--line-strong); }
+.signal-panel strong { margin-top: 48px; font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+.signal-panel p { margin-bottom: 0; font-size: 13px; }
+.feature-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin-top: 90px; background: var(--line); }
+.feature-strip article { padding: clamp(24px, 2.5vw, 40px); background: var(--bg); }
+.feature-strip span { color: var(--accent); font-family: var(--mono); }
+.feature-strip h2 { margin-top: 36px; }
+
 /* ---------- Comment tester ---------- */
 code, kbd { padding: 1px 6px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font-family: var(--mono); font-size: .85em; }
 p a { color: var(--accent); }
@@ -126,4 +142,7 @@ p a:hover { color: var(--accent-hover); }
   .sidebar-status { display: none; }
   .content { padding: 40px 16px 64px; }
   .section-heading { align-items: flex-start; flex-direction: column; }
+  .hero-grid, .feature-strip { grid-template-columns: 1fr; }
+  .signal-panel { min-height: 360px; }
+  .feature-strip { margin-top: 56px; }
 }

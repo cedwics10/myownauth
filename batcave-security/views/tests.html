@@ -19,7 +19,7 @@
 
       <div class="section-heading">
         <h2>Parcours de test</h2>
-        <span>10 vérifications</span>
+        <span>10 vérifications + bonus</span>
       </div>
 
       <ol class="test-list">
@@ -115,10 +115,27 @@
       </ol>
 
       <div class="section-heading test-note">
-        <h2>Limite connue</h2>
-        <span>bonus 1</span>
+        <h2>Bonus 1 : session persistante</h2>
+        <span>table sessions</span>
       </div>
-      <p>Les sessions sont gardées en mémoire vive : si le serveur redémarre, tout le monde est déconnecté. C’est normal à ce stade, le bonus 1 (session store SQLite) corrige ce comportement.</p>
+      <ol class="test-list">
+        <li class="test-step">
+          <span class="test-number">11</span>
+          <div>
+            <h3>Redémarrer sans perdre sa session</h3>
+            <p class="test-action">Connectez-vous, puis coupez le serveur : <kbd>Ctrl</kbd>+<kbd>C</kbd> dans le terminal de <code>npm start</code> (ou <code>docker compose restart batcave-security</code>). Relancez-le et rechargez le Bat-Ordinateur.</p>
+            <p class="test-expected"><span>Attendu</span>Toujours « Bienvenue, Justicier &lt;votre nom&gt; », sans repasser par la connexion : la session est lue dans la table <code>sessions</code> de <code>database.db</code> et non plus en mémoire vive.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">12</span>
+          <div>
+            <h3>La déconnexion vide la table</h3>
+            <p class="test-action">Cliquez sur « Se déconnecter », puis remettez à la main l’ancienne valeur du cookie dans Application → Cookies.</p>
+            <p class="test-expected"><span>Attendu</span>Retour à la connexion : la ligne a été supprimée de la table <code>sessions</code>, l’ancien badge ne vaut plus rien.</p>
+          </div>
+        </li>
+      </ol>
     </main>
   </div>
 </body>
