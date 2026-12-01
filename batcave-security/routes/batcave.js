@@ -1,7 +1,7 @@
-const path = require('node:path');
 const express = require('express');
 const db = require('../db');
-const { basicAuth } = require('../middlewares/authCheck');
+const { isAuthenticated } = require('../middlewares/authCheck');
+const { render } = require('../views/render');
 
 const router = express.Router();
 
@@ -13,19 +13,23 @@ const gadgets = [
   { name: 'Bombe fumigène', desc: 'Couverture pour disparaître', icon: 'fa-smog' },
 ];
 
-router.get('/bat-computer', basicAuth, (req, res) => {
-  res.sendFile(path.join(__dirname, '..', 'private', 'bat-computer.html'));
+router.get('/', (req, res) => {
+  res.redirect(req.session.user ? '/bat-computer' : '/auth/login');
 });
 
-router.get('/api/secrets', basicAuth, (req, res) => {
+router.get('/bat-computer', isAuthenticated, (req, res) => {
+  res.send(render('bat-computer', { username: req.session.user.username, status: 'SESSION ACTIVE' }));
+});
+
+router.get('/api/secrets', isAuthenticated, (req, res) => {
   res.json(gadgets);
 });
 
-router.get('/api/me', basicAuth, (req, res) => {
-  res.json({ id: req.user.id, username: req.user.username });
+router.get('/api/me', isAuthenticated, (req, res) => {
+  res.json(req.session.user);
 });
 
-router.post('/api/reports', basicAuth, (req, res) => {
+router.post('/api/reports', isAuthenticated, (req, res) => {
   const content = typeof req.body?.content === 'string' ? req.body.content.trim() : '';
   if (!content) {
     return res.status(400).json({ message: 'Le rapport ne peut pas être vide.' });
@@ -36,7 +40,7 @@ router.post('/api/reports', basicAuth, (req, res) => {
 
   const { lastInsertRowid } = db
     .prepare('INSERT INTO reports (user_id, content) VALUES (?, ?)')
-    .run(req.user.id, content);
+    .run(req.session.user.id, content);
   const report = db
     .prepare('SELECT id, user_id AS userId, content, created_at AS createdAt FROM reports WHERE id = ?')
     .get(lastInsertRowid);

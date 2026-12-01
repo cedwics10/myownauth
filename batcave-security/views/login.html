@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connexion — TP2 Batcave</title>
+  <link rel="stylesheet" href="/batcave.css">
+</head>
+<body>
+  <div class="layout">
+    {{> sidebar}}
+
+    <main class="content content-narrow">
+      <section class="page-head">
+        <p class="eyebrow">TP2 — LE SYSTÈME DE BADGES DE LA BATCAVE // CONTRÔLE D’ACCÈS</p>
+        <h1>Accès à la <span>Batcave</span>.</h1>
+        <p>Présentez vos identifiants pour recevoir votre badge éphémère.</p>
+      </section>
+
+      <form class="panel-form" method="post" action="/auth/login">
+        <p class="panel-label">Identification</p>
+        <label for="username">Nom d’utilisateur</label>
+        <input type="text" id="username" name="username" value="{{username}}" autocomplete="username" required autofocus>
+        <label for="password">Mot de passe</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+        <button type="submit" class="button button-primary">Se connecter</button>
+        <p class="form-status" data-state="error" role="alert" {{errorHidden}}>{{error}}</p>
+      </form>
+
+      <p class="form-footer">Pas encore enregistré ? <a href="/auth/register">Rejoindre le registre des justiciers</a></p>
+    </main>
+  </div>
+</body>
+</html>

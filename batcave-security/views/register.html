@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inscription — TP2 Batcave</title>
+  <link rel="stylesheet" href="/batcave.css">
+</head>
+<body>
+  <div class="layout">
+    {{> sidebar}}
+
+    <main class="content content-narrow">
+      <section class="page-head">
+        <p class="eyebrow">TP2 — LE SYSTÈME DE BADGES DE LA BATCAVE // REGISTRE</p>
+        <h1>Registre des <span>justiciers</span>.</h1>
+        <p>Enregistrez-vous avant d’entrer dans le système.</p>
+      </section>
+
+      <form id="register-form" class="panel-form" novalidate>
+        <p class="panel-label">Inscription</p>
+        <label for="username">Nom d’utilisateur</label>
+        <input type="text" id="username" name="username" autocomplete="username" required>
+        <label for="password">Mot de passe</label>
+        <input type="password" id="password" name="password" autocomplete="new-password" required>
+        <small>8 caractères minimum, pas d’espaces dans le nom.</small>
+        <button type="submit" class="button button-primary">S’inscrire</button>
+        <p id="message" class="form-status" role="status" hidden></p>
+      </form>
+
+      <p class="form-footer">Déjà un badge ? <a href="/auth/login">Se connecter</a></p>
+    </main>
+  </div>
+  <script src="/register.js"></script>
+</body>
+</html>

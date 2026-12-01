@@ -1,9 +1,10 @@
 const form = document.getElementById('register-form');
 const message = document.getElementById('message');
 
-function showMessage(text, type) {
+function showMessage(text, state) {
   message.textContent = text;
-  message.className = `alert mt-3 alert-${type}`;
+  message.dataset.state = state;
+  message.hidden = false;
 }
 
 form.addEventListener('submit', async (event) => {
@@ -21,12 +22,12 @@ form.addEventListener('submit', async (event) => {
     const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
-      showMessage(data.message || 'Inscription refusée.', 'danger');
+      showMessage(data.message || 'Inscription refusée.', 'error');
       return;
     }
     showMessage(data.message, 'success');
     form.reset();
   } catch {
-    showMessage('Serveur injoignable.', 'danger');
+    showMessage('Serveur injoignable.', 'error');
   }
 });

@@ -1,8 +1,58 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
 const db = require('../db');
+const { render } = require('../views/render');
 
 const router = express.Router();
+
+// Hash comparé quand l'utilisateur n'existe pas : bcrypt tourne dans tous les cas,
+// le temps de réponse ne révèle donc pas si le nom d'utilisateur existe.
+const DUMMY_HASH = bcrypt.hashSync('batcave-dummy-password', 10);
+
+function renderLogin({ error = '', username = '' } = {}) {
+  return render('login', { error, username, errorHidden: error ? '' : 'hidden', status: 'SYSTÈME EN LIGNE' });
+}
+
+router.get('/register', (req, res) => {
+  res.send(render('register', { status: 'SYSTÈME EN LIGNE' }));
+});
+
+router.get('/login', (req, res) => {
+  if (req.session.user) {
+    return res.redirect('/bat-computer');
+  }
+  res.send(renderLogin());
+});
+
+router.post('/login', async (req, res, next) => {
+  const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+  const user = db.prepare('SELECT id, username, password FROM users WHERE username = ?').get(username);
+  const passwordMatches = await bcrypt.compare(password, user?.password ?? DUMMY_HASH);
+  if (!user || !passwordMatches) {
+    return res.status(401).send(renderLogin({ error: 'Identifiants incorrects.', username }));
+  }
+
+  // Nouvel identifiant de session après le login : un ID fixé à l'avance par un pirate devient inutile.
+  req.session.regenerate((err) => {
+    if (err) return next(err);
+    req.session.user = { id: user.id, username: user.username };
+    req.session.save((err) => {
+      if (err) return next(err);
+      res.redirect('/bat-computer');
+    });
+  });
+});
+
+router.get('/logout', (req, res, next) => {
+  req.session.destroy((err) => {
+    if (err) return next(err);
+    // Mêmes attributs qu'à la création, sinon le navigateur ne cible pas le bon cookie.
+    res.clearCookie('bat_identity', { path: '/', httpOnly: true, sameSite: 'strict' });
+    res.redirect('/auth/login');
+  });
+});
 
 router.post('/register', async (req, res) => {
   const { username: rawUsername, password } = req.body ?? {};
