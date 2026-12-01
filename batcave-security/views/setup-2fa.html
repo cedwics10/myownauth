@@ -32,7 +32,15 @@
         <img id="qr-code" class="qr-code" alt="QR code à scanner avec une application d’authentification" width="220" height="220">
         <p>Impossible de scanner ? Saisissez ce secret à la main dans l’application (type : basé sur le temps) :</p>
         <code id="secret" class="secret"></code>
-        <p class="form-status" data-state="success">Secret enregistré en attente : la double authentification ne sera active qu’après confirmation d’un premier code (étape 5).</p>
+
+        <form id="confirm-form" class="twofa">
+          <p class="panel-label">3. Confirmez avec le code affiché par l’application</p>
+          <label for="code">Code à 6 chiffres</label>
+          <input type="text" id="code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+          <small>La double authentification n’est activée qu’après ce premier code : tant qu’il n’est pas validé, votre compte reste accessible avec le mot de passe seul.</small>
+          <button type="submit" class="button button-primary">Activer la double authentification</button>
+        </form>
+        <p id="confirm-message" class="form-status" role="status" hidden></p>
       </section>
     </main>
   </div>

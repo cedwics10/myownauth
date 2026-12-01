@@ -1,12 +1,10 @@
 const express = require('express');
 const QRCode = require('qrcode');
-const { authenticator } = require('@otplib/preset-v11');
 const db = require('../config/db');
 const { checkCredentials } = require('../services/credentials');
+const { ISSUER, authenticator, isValidTotp } = require('../services/totp');
 
 const router = express.Router();
-
-const ISSUER = 'Batcave';
 
 // Étape 4 : enrôlement, premier temps. Le premier facteur (mot de passe) est vérifié ici plutôt qu'avec
 // un JWT : une fois la 2FA obligatoire au login, un compte sans 2FA n'obtient plus aucun jeton et ne
@@ -32,6 +30,32 @@ router.post('/setup-2fa', async (req, res) => {
 
   // 5. Le secret en clair sert de secours si l'utilisateur ne peut pas scanner le QR code.
   res.json({ qrCode, secret });
+});
+
+// Étape 5 : enrôlement, second temps. Le premier code généré par le téléphone prouve que le téléphone
+// et le serveur partagent le même secret et la même heure : seulement alors, la 2FA devient active.
+router.post('/confirm-2fa', (req, res) => {
+  // 1. Code à 6 chiffres et nom d'utilisateur envoyés par le client.
+  const username = typeof req.body?.username === 'string' ? req.body.username.trim() : '';
+  const code = typeof req.body?.code === 'string' ? req.body.code.trim() : '';
+
+  // 2. Secret mis en attente à l'étape 4.
+  const user = db
+    .prepare('SELECT id, two_factor_secret, two_factor_enabled FROM users WHERE username = ?')
+    .get(username);
+  if (user?.two_factor_enabled === 1) {
+    return res.status(409).json({ message: 'La double authentification est déjà active sur ce compte.' });
+  }
+
+  // 3. Le code reçu est confronté au secret et à l'heure du serveur (authenticator.check).
+  // 4. Code invalide ou expiré (ou aucun secret en attente) : 401, l'activation est abandonnée.
+  if (!user || !isValidTotp(code, user.two_factor_secret)) {
+    return res.status(401).json({ message: 'Code invalide ou expiré : vérifiez l’heure de votre téléphone et réessayez.' });
+  }
+
+  // 5. Synchronisation prouvée : la 2FA est verrouillée sur ce compte.
+  db.prepare('UPDATE users SET two_factor_enabled = 1 WHERE id = ?').run(user.id);
+  res.json({ message: 'Double authentification activée : un code sera désormais demandé à chaque connexion.' });
 });
 
 module.exports = router;

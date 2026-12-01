@@ -211,6 +211,45 @@
           </div>
         </li>
       </ol>
+
+      <div class="section-heading test-note">
+        <h2>Étape 5 : confirmation de la 2FA</h2>
+        <span>POST /api/confirm-2fa</span>
+      </div>
+      <ol class="test-list">
+        <li class="test-step">
+          <span class="test-number">21</span>
+          <div>
+            <h3>Code faux : activation abandonnée</h3>
+            <p class="test-action">Après avoir scanné le QR code (test 18), saisissez <code>000000</code> dans « Confirmez avec le code affiché par l’application ».</p>
+            <p class="test-expected"><span>Attendu</span><code>401</code> « Code invalide ou expiré », et <code>npm run show-users</code> montre toujours <code>two_factor_enabled = 0</code> : le compte reste accessible avec le mot de passe seul.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">22</span>
+          <div>
+            <h3>Bon code : la 2FA est verrouillée</h3>
+            <p class="test-action">Saisissez le code à 6 chiffres affiché par l’application.</p>
+            <p class="test-expected"><span>Attendu</span>« Double authentification activée », <code>two_factor_enabled = 1</code> dans <code>npm run show-users</code>, et la section « Double authentification » du <a href="/dashboard.html">tableau de bord</a> affiche <code>active</code>.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">23</span>
+          <div>
+            <h3>Tolérance d’horloge, mais pas plus</h3>
+            <p class="test-action">Recommencez avec un autre compte, et saisissez un code juste après son changement dans l’application (le code précédent). Puis essayez un code noté il y a plus d’une minute.</p>
+            <p class="test-expected"><span>Attendu</span>Le code du créneau de 30 s précédent (ou suivant) est accepté, pour un téléphone légèrement décalé (<code>window: 1</code>, soit C−1, C, C+1) ; un code plus ancien est refusé en <code>401</code>.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">24</span>
+          <div>
+            <h3>Pas de confirmation sans secret en attente</h3>
+            <p class="test-action">Envoyez une confirmation pour un compte qui n’a jamais lancé l’initialisation :<br><code>curl.exe -X POST -H "Content-Type: application/json" -d "{\"username\":\"&lt;nom&gt;\",\"code\":\"123456\"}" http://localhost:3000/api/confirm-2fa</code></p>
+            <p class="test-expected"><span>Attendu</span><code>401</code> : sans secret enregistré, aucun code ne peut être valide.</p>
+          </div>
+        </li>
+      </ol>
     </main>
   </div>
 </body>
