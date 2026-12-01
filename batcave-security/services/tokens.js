@@ -50,6 +50,33 @@ function createRefreshToken(user, fingerprint) {
   return token;
 }
 
+const selectRefreshToken = db.prepare(`
+  SELECT refresh_tokens.id, refresh_tokens.user_id, refresh_tokens.ip_address, refresh_tokens.user_agent,
+         refresh_tokens.expires_at > datetime('now') AS valid, users.username
+  FROM refresh_tokens JOIN users ON users.id = refresh_tokens.user_id
+  WHERE refresh_tokens.token_hash = ?
+`);
+const deleteRefreshTokenById = db.prepare('DELETE FROM refresh_tokens WHERE id = ?');
+const purgeExpired = db.prepare("DELETE FROM refresh_tokens WHERE expires_at <= datetime('now')");
+
+purgeExpired.run();
+
+// Renvoie la ligne en base (avec le nom d'utilisateur), ou null si le jeton est inconnu.
+// Un jeton expiré est supprimé au passage et traité comme inconnu.
+function findRefreshToken(token) {
+  if (!token) return null;
+  const row = selectRefreshToken.get(hashToken(token));
+  if (row && !row.valid) {
+    deleteRefreshTokenById.run(row.id);
+    return null;
+  }
+  return row ?? null;
+}
+
+function revokeRefreshToken(row) {
+  deleteRefreshTokenById.run(row.id);
+}
+
 function setAccessCookie(res, accessToken) {
   res.cookie(ACCESS_COOKIE, accessToken, { ...accessCookie, maxAge: ACCESS_TOKEN_SECONDS * 1000 });
 }
@@ -69,7 +96,9 @@ module.exports = {
   REFRESH_COOKIE,
   clearAuthCookies,
   createRefreshToken,
+  findRefreshToken,
   hashToken,
+  revokeRefreshToken,
   setAccessCookie,
   setRefreshCookie,
   signAccessToken,

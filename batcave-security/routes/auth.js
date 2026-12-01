@@ -4,8 +4,11 @@ const db = require('../config/db');
 const { fingerprintOf } = require('../middlewares/fingerprint');
 const { logEvent } = require('../audit');
 const {
+  REFRESH_COOKIE,
   clearAuthCookies,
   createRefreshToken,
+  findRefreshToken,
+  revokeRefreshToken,
   setAccessCookie,
   setRefreshCookie,
   signAccessToken,
@@ -59,9 +62,41 @@ router.post('/login', async (req, res) => {
   res.json({ message: 'Connexion réussie.', user: { id: user.id, username: user.username } });
 });
 
+router.post('/refresh', (req, res) => {
+  const row = findRefreshToken(req.cookies[REFRESH_COOKIE]);
+  if (!row) {
+    clearAuthCookies(res);
+    return res.status(401).json({ message: 'Jeton de rafraîchissement absent, expiré ou révoqué.' });
+  }
+
+  // Un refreshToken volé puis rejoué depuis un autre appareil ou une autre adresse IP est révoqué.
+  const current = fingerprintOf(req);
+  if (row.ip_address !== current.ip || row.user_agent !== current.userAgent) {
+    console.warn(
+      `[ALERTE] Empreinte suspecte pour « ${row.username} » : refreshToken révoqué.\n`
+      + `  attendu : ${row.ip_address} | ${row.user_agent}\n`
+      + `  reçu    : ${current.ip} | ${current.userAgent}`
+    );
+    logEvent('FRAUD', row.username, current);
+    revokeRefreshToken(row);
+    clearAuthCookies(res);
+    return res.status(401).json({ message: 'Empreinte suspecte : jeton de rafraîchissement révoqué.' });
+  }
+
+  setAccessCookie(res, signAccessToken({ id: row.user_id, username: row.username }));
+  res.json({ message: 'Jeton d’accès renouvelé.' });
+});
+
 router.post('/logout', (req, res) => {
-  if (req.user) {
-    logEvent('LOGOUT', req.user.username, fingerprintOf(req));
+  const row = findRefreshToken(req.cookies[REFRESH_COOKIE]);
+  const username = row?.username ?? req.user?.username;
+  if (username) {
+    logEvent('LOGOUT', username, fingerprintOf(req));
+  }
+  // Le DELETE passe avant l'effacement des cookies : même si le client garde une copie
+  // du refreshToken (téléphone volé), elle ne vaut plus rien côté serveur.
+  if (row) {
+    revokeRefreshToken(row);
   }
   clearAuthCookies(res);
   res.json({ message: 'Déconnexion réussie.' });
