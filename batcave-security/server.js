@@ -2,6 +2,7 @@ require('dotenv').config({ quiet: true });
 const path = require('node:path');
 const express = require('express');
 const cookieParser = require('cookie-parser');
+const helmet = require('helmet');
 const { attachUser } = require('./middlewares/authCheck');
 const authRouter = require('./routes/auth');
 const apiRouter = require('./routes/api');
@@ -14,6 +15,8 @@ if (!JWT_SECRET) {
 }
 
 const app = express();
+// En premier : les en-têtes de sécurité s'appliquent à toutes les réponses, fichiers statiques et erreurs compris.
+app.use(helmet());
 app.use(express.json());
 app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));

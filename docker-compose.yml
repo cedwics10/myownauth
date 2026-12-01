@@ -29,7 +29,7 @@ services:
       retries: 10
     restart: unless-stopped
 
-  # TP3 : serveur à jetons JWT, indépendant du front.
+  # TP4 : serveur Zéro-Confiance (jetons JWT, Helmet, 2FA TOTP), indépendant du front.
   batcave-security:
     build:
       context: ./batcave-security

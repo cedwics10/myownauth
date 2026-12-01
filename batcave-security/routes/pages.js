@@ -22,17 +22,17 @@ router.get('/login.html', (req, res) => {
   if (req.user) {
     return res.redirect('/dashboard.html');
   }
-  res.send(renderPage(req, 'login', { navTp3: 'is-active' }));
+  res.send(renderPage(req, 'login', { navTp4: 'is-active' }));
 });
 
 router.get('/register.html', (req, res) => {
-  res.send(renderPage(req, 'register', { navTp3: 'is-active' }));
+  res.send(renderPage(req, 'register', { navTp4: 'is-active' }));
 });
 
 // Pas de checkJWT ici : la page est une coquille, ce sont ses appels à /api qui sont protégés.
 // Elle peut ainsi être rechargée après l'expiration du jeton d'accès.
 router.get('/dashboard.html', (req, res) => {
-  res.send(renderPage(req, 'dashboard', { navTp3: 'is-active' }));
+  res.send(renderPage(req, 'dashboard', { navTp4: 'is-active' }));
 });
 
 router.get('/tests', (req, res) => {

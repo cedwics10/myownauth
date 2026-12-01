@@ -68,22 +68,11 @@ function checkJWT(req, res, next) {
   res.send(PAGE_RETRY);
 }
 
-// Même Retry Pattern que dashboard.js, pour les pages rendues par le serveur : on tente /refresh puis
-// on recharge la page. La garde de 5 s évite une boucle si le jeton renouvelé était encore refusé.
+// Même Retry Pattern que dashboard.js, pour les pages rendues par le serveur (voir public/page-retry.js).
+// Script externe et non inline : la Content-Security-Policy de helmet bloque les scripts inline.
 const PAGE_RETRY = `<!doctype html><meta charset="utf-8"><title>Renouvellement du jeton…</title>
 <p>Renouvellement du jeton d’accès… <a href="/login.html">Se connecter</a></p>
-<script>
-  const key = 'auth-retry:' + location.pathname;
-  const toLogin = () => location.replace('/login.html');
-  if (Date.now() - Number(sessionStorage.getItem(key) || 0) < 5000) {
-    toLogin();
-  } else {
-    sessionStorage.setItem(key, String(Date.now()));
-    fetch('/api/auth/refresh', { method: 'POST' })
-      .then((response) => (response.ok ? location.reload() : toLogin()))
-      .catch(toLogin);
-  }
-</script>`;
+<script src="/page-retry.js"></script>`;
 
 // À placer après checkJWT. 403 et non 401 : le jeton est valide, c'est la preuve d'identité qui manque ;
 // un 401 ferait lancer au front un /refresh inutile.
