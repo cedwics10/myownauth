@@ -136,6 +136,36 @@
           </div>
         </li>
       </ol>
+      <div class="section-heading test-note">
+        <h2>Bonus 2 : empreinte de l’appareil</h2>
+        <span>IP + user-agent</span>
+      </div>
+      <ol class="test-list">
+        <li class="test-step">
+          <span class="test-number">13</span>
+          <div>
+            <h3>Cookie volé utilisé depuis un autre navigateur</h3>
+            <p class="test-action">Connecté au Bat-Ordinateur, ouvrez les DevTools, <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>P</kbd> → « Show Network conditions ». Décochez « Use browser default » dans <strong>User agent</strong>, choisissez un autre navigateur (ex. Firefox), puis rechargez la page.</p>
+            <p class="test-expected"><span>Attendu</span>Page « Badge révoqué » en <code>401</code>, cookie <code>bat_identity</code> supprimé, et dans le terminal du serveur : <code>[ALERTE] Empreinte suspecte pour « … »</code> avec l’empreinte attendue et celle reçue. Remettre le user-agent d’origine ne suffit pas : la session est détruite, il faut se reconnecter.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">14</span>
+          <div>
+            <h3>Cookie volé utilisé depuis une autre adresse IP</h3>
+            <p class="test-action">Connectez-vous, copiez la valeur de <code>bat_identity</code>, puis rejouez-la depuis l’adresse réseau de votre machine (et non <code>localhost</code>) avec le même user-agent :<br><code>curl.exe -A "&lt;votre user-agent&gt;" -b "bat_identity=&lt;valeur&gt;" http://&lt;IP-de-la-machine&gt;:3000/api/me</code></p>
+            <p class="test-expected"><span>Attendu</span><code>401</code> « Empreinte suspecte : session révoquée. » et une alerte dans le terminal montrant les deux adresses IP.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">15</span>
+          <div>
+            <h3>Pas de fausse alerte</h3>
+            <p class="test-action">Naviguez normalement : accueil, Bat-Ordinateur, rapport, rechargements, <a href="/api/me">/api/me</a>.</p>
+            <p class="test-expected"><span>Attendu</span>Aucune alerte : même navigateur, même adresse. <code>localhost</code>, <code>127.0.0.1</code> et <code>::1</code> sont considérés comme la même machine.</p>
+          </div>
+        </li>
+      </ol>
     </main>
   </div>
 </body>

@@ -4,6 +4,7 @@ const express = require('express');
 const session = require('express-session');
 const db = require('./db');
 const SqliteSessionStore = require('./stores/SqliteSessionStore');
+const { checkFingerprint } = require('./middlewares/fingerprint');
 const authRouter = require('./routes/auth');
 const batcaveRouter = require('./routes/batcave');
 
@@ -33,6 +34,8 @@ app.use(
     },
   })
 );
+
+app.use(checkFingerprint);
 
 app.use('/auth', authRouter);
 app.use('/', batcaveRouter);

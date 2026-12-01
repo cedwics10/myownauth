@@ -2,6 +2,7 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const db = require('../db');
 const { render } = require('../views/render');
+const { fingerprintOf } = require('../middlewares/fingerprint');
 
 const router = express.Router();
 
@@ -44,6 +45,7 @@ router.post('/login', async (req, res, next) => {
   req.session.regenerate((err) => {
     if (err) return next(err);
     req.session.user = { id: user.id, username: user.username };
+    req.session.fingerprint = fingerprintOf(req);
     req.session.save((err) => {
       if (err) return next(err);
       res.redirect('/bat-computer');

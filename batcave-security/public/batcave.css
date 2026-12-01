@@ -67,6 +67,8 @@ h2 { font-size: 36px; }
 h3 { font-size: 26px; }
 p { color: var(--muted); line-height: 1.65; }
 .page-head { margin-bottom: 40px; }
+.eyebrow-danger { color: var(--danger); }
+h1 span.text-danger { color: var(--danger); }
 .page-head-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 14px; }
 .page-head-row .eyebrow { margin: 0; }
 .content-narrow h1 { font-size: clamp(44px, 8vw, 64px); }
