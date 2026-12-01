@@ -2,17 +2,22 @@ const crypto = require('node:crypto');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 
-const ACCESS_TOKEN_SECONDS = 15;
+// TP4 : 15 minutes maximum. ACCESS_TOKEN_TTL (en secondes, dans .env) permet de raccourcir
+// la durée pour une démonstration, jamais de dépasser ce plafond.
+const MAX_ACCESS_TOKEN_SECONDS = 15 * 60;
+const ACCESS_TOKEN_SECONDS = Math.min(Number(process.env.ACCESS_TOKEN_TTL) || MAX_ACCESS_TOKEN_SECONDS, MAX_ACCESS_TOKEN_SECONDS);
 const REFRESH_TOKEN_DAYS = 7;
 
 const ACCESS_COOKIE = 'token';
 const REFRESH_COOKIE = 'refreshToken';
 
+// httpOnly contre le XSS (illisible en JavaScript), secure contre le MITM (envoyé uniquement en HTTPS),
+// sameSite strict contre le CSRF (jamais joint à une requête venue d'un autre site).
+// Les navigateurs considèrent http://localhost comme sûr : secure n'empêche pas de tester en local.
 const baseCookie = {
   httpOnly: true,
+  secure: true,
   sameSite: 'strict',
-  // Secure exige HTTPS : activé seulement en production pour pouvoir tester en http://localhost.
-  secure: process.env.NODE_ENV === 'production',
 };
 // Le refreshToken n'est envoyé qu'aux routes /api/auth (refresh, logout) : il ne voyage pas à chaque requête.
 const accessCookie = { ...baseCookie, path: '/' };

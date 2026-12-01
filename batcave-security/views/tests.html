@@ -86,6 +86,53 @@
           </div>
         </li>
       </ol>
+
+      <div class="section-heading test-note">
+        <h2>Étape 2 : sécurité des cookies</h2>
+        <span>httpOnly · secure · sameSite</span>
+      </div>
+      <ol class="test-list">
+        <li class="test-step">
+          <span class="test-number">08</span>
+          <div>
+            <h3>Les trois directives sur les deux cookies</h3>
+            <p class="test-action">Connectez-vous, puis Application → Cookies → <code>http://localhost:3000</code>.</p>
+            <p class="test-expected"><span>Attendu</span><code>token</code> et <code>refreshToken</code> ont les colonnes <strong>HttpOnly</strong> ✓, <strong>Secure</strong> ✓ et <strong>SameSite</strong> <code>Strict</code>. <code>refreshToken</code> a le chemin <code>/api/auth</code> : il n’est envoyé qu’aux routes de rafraîchissement et de déconnexion.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">09</span>
+          <div>
+            <h3>Chaque directive, sa parade</h3>
+            <p class="test-action">Dans la Console : <code>document.cookie</code>. Puis regardez l’en-tête <code>Set-Cookie</code> de la réponse à <code>POST /api/auth/login</code> dans l’onglet Réseau.</p>
+            <p class="test-expected"><span>Attendu</span><code>document.cookie</code> ne contient aucun des deux jetons (<code>HttpOnly</code> : un script XSS ne peut pas les voler). <code>Secure</code> : jamais envoyés en clair sur un réseau en HTTP (parade MITM ; <code>localhost</code> est la seule exception admise par les navigateurs). <code>SameSite=Strict</code> : jamais joints à une requête partie d’un autre site (parade CSRF, sans jeton CSRF).</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">10</span>
+          <div>
+            <h3>Jeton d’accès de 15 minutes</h3>
+            <p class="test-action">Regardez l’expiration du cookie <code>token</code>, le compte à rebours du <a href="/dashboard.html">tableau de bord</a>, et décodez le JWT (jwt.io).</p>
+            <p class="test-expected"><span>Attendu</span>Expiration 15 minutes après la connexion, compte à rebours à « 14 min 59 s », et <code>exp − iat = 900</code> dans le payload. Un jeton intercepté ne sert donc qu’un quart d’heure (parade contre le rejeu).</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">11</span>
+          <div>
+            <h3>Démonstration accélérée</h3>
+            <p class="test-action">Ajoutez <code>ACCESS_TOKEN_TTL=15</code> dans <code>.env</code>, redémarrez le serveur et reconnectez-vous. Essayez aussi <code>ACCESS_TOKEN_TTL=3600</code>.</p>
+            <p class="test-expected"><span>Attendu</span>Avec 15 : le jeton expire après 15 s et le rafraîchissement automatique se voit dans la Console. Avec 3600 : la durée reste plafonnée à 900 s, la règle des 15 minutes maximum ne peut pas être dépassée.</p>
+          </div>
+        </li>
+        <li class="test-step">
+          <span class="test-number">12</span>
+          <div>
+            <h3>Les refreshTokens sont suivis en base</h3>
+            <p class="test-action">Dans un terminal, depuis <code>batcave-security/</code> : <code>npm run show-tokens</code>. Déconnectez-vous, puis relancez la commande.</p>
+            <p class="test-expected"><span>Attendu</span>Une ligne par appareil connecté, liée à l’utilisateur, avec son statut et sa date d’expiration ; la déconnexion supprime la ligne : la session est révocable côté serveur.</p>
+          </div>
+        </li>
+      </ol>
     </main>
   </div>
 </body>

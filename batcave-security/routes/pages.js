@@ -5,7 +5,7 @@ const router = express.Router();
 
 router.get('/', (req, res) => {
   const { user, tokenExpiresAt } = req;
-  const secondsLeft = user ? Math.max(0, Math.round((tokenExpiresAt - Date.now()) / 1000)) : 0;
+  const minutesLeft = user ? Math.max(1, Math.ceil((tokenExpiresAt - Date.now()) / 60000)) : 0;
   res.send(renderPage(req, 'home', {
     navHome: 'is-active',
     cta: user ? 'Ouvrir le tableau de bord' : 'Se connecter',
@@ -13,8 +13,8 @@ router.get('/', (req, res) => {
     signalState: user ? 'on' : 'off',
     signalTitle: user ? `JETON ACTIF // ${user.username}` : 'AUCUN JETON D’ACCÈS',
     signalText: user
-      ? `Jeton d’accès valide encore ${secondsLeft} s.`
-      : 'Connectez-vous, ou votre jeton de 15 s a expiré.',
+      ? `Jeton d’accès valide encore ${minutesLeft} min au plus.`
+      : 'Connectez-vous, ou votre jeton d’accès a expiré.',
   }));
 });
 

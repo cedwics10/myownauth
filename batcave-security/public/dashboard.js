@@ -78,12 +78,17 @@ async function api(url, options = {}) {
 }
 
 // Le cookie est HttpOnly : le JavaScript ne peut pas le lire, l'heure d'expiration vient donc de /api/user/me.
+function formatDuration(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  return minutes > 0 ? `${minutes} min ${String(seconds % 60).padStart(2, '0')} s` : `${seconds} s`;
+}
+
 function showTokenCountdown(expiresAt) {
   clearInterval(countdown);
   const tick = () => {
     const seconds = Math.max(0, Math.round((expiresAt - Date.now()) / 1000));
     tokenStatus.textContent = seconds > 0
-      ? `Jeton d’accès valide encore ${seconds} s.`
+      ? `Jeton d’accès valide encore ${formatDuration(seconds)}.`
       : 'Jeton d’accès expiré : il sera renouvelé automatiquement à la prochaine action.';
   };
   tick();
