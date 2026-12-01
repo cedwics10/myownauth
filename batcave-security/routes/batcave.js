@@ -18,7 +18,18 @@ router.get('/', (req, res) => {
 });
 
 router.get('/bat-computer', isAuthenticated, (req, res) => {
-  res.send(render('bat-computer', { username: req.session.user.username, status: 'SESSION ACTIVE' }));
+  res.send(render('bat-computer', {
+    username: req.session.user.username,
+    status: 'SESSION ACTIVE',
+    navTp2: 'is-active',
+  }));
+});
+
+router.get('/tests', (req, res) => {
+  res.send(render('tests', {
+    status: req.session.user ? 'SESSION ACTIVE' : 'SYSTÈME EN LIGNE',
+    navTests: 'is-active',
+  }));
 });
 
 router.get('/api/secrets', isAuthenticated, (req, res) => {

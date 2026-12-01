@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comment tester — TP2 Batcave</title>
+  <link rel="stylesheet" href="/batcave.css">
+</head>
+<body>
+  <div class="layout">
+    {{> sidebar}}
+
+    <main class="content">
+      <section class="page-head">
+        <p class="eyebrow">TP2 — LE SYSTÈME DE BADGES DE LA BATCAVE // RECETTE</p>
+        <h1>Comment tester le <span>TP2</span>.</h1>
+        <p>Tout se teste depuis le navigateur. Ouvrez les DevTools (<kbd>F12</kbd>) : l’onglet <strong>Application → Cookies</strong> montre le badge, l’onglet <strong>Réseau</strong> montre les codes HTTP.</p>
+      </section>
+
+      <div class="section-heading">
+        <h2>Parcours de test</h2>
+        <span>10 vérifications</span>
+      </div>
+
+      <ol class="test-list">
+        <li class="test-step">
+          <span class="test-number">01</span>
+          <div>
+            <h3>S’inscrire</h3>
+            <p class="test-action">Ouvrez <a href="/auth/register">le registre</a> et créez un compte (8 caractères minimum pour le mot de passe).</p>
+            <p class="test-expected"><span>Attendu</span>« Justicier enregistré. » Essayez aussi un mot de passe trop court, un nom avec un espace et un nom déjà pris : le formulaire doit refuser (400 ou 409).</p>
+          </div>
+        </li>
+
+        <li class="test-step">
+          <span class="test-number">02</span>
+          <div>
+            <h3>Accès interdit sans badge</h3>
+            <p class="test-action">Dans une fenêtre de navigation privée, ouvrez <a href="/bat-computer">/bat-computer</a>.</p>
+            <p class="test-expected"><span>Attendu</span>Retour immédiat sur la page de connexion. Dans l’onglet Réseau, la requête <code>bat-computer</code> répond <code>401</code>.</p>
+          </div>
+        </li>
+
+        <li class="test-step">
+          <span class="test-number">03</span>
+          <div>
+            <h3>Pas de cookie pour un visiteur</h3>
+            <p class="test-action">Sur la <a href="/auth/login">page de connexion</a>, regardez Application → Cookies.</p>
+            <p class="test-expected"><span>Attendu</span>Aucun cookie <code>bat_identity</code> : la session n’est créée qu’à la connexion (<code>saveUninitialized: false</code>).</p>
+          </div>
+        </li>
+
+        <li class="test-step">
+          <span class="test-number">04</span>
+          <div>
+            <h3>Mauvais mot de passe</h3>
+            <p class="test-action">Connectez-vous avec un mot de passe erroné.</p>
+            <p class="test-expected"><span>Attendu</span>« Identifiants incorrects. », réponse <code>401</code> et toujours aucun cookie.</p>
+          </div>
+        </li>
+
+        <li class="test-step">
+          <span class="test-number">05</span>
+          <div>
+            <h3>Connexion</h3>
+            <p class="test-action">Connectez-vous avec le bon mot de passe.</p>
+            <p class="test-expected"><span>Attendu</span><code>POST /auth/login</code> répond <code>302</code> vers <code>/bat-computer</code>, qui affiche « Bienvenue, Justicier &lt;votre nom&gt; », l’arsenal et le formulaire de rapport.</p>
+          </div>
+        </li>
+
+        <li class="test-step">
+          <span class="test-number">06</span>
+          <div>
+            <h3>Le badge et ses protections</h3>
+            <p class="test-action">Application → Cookies → <code>bat_identity</code>.</p>
+            <p class="test-expected"><span>Attendu</span>Nom <code>bat_identity</code>, valeur commençant par <code>s%3A</code> (signée avec <code>SESSION_SECRET</code>), <strong>HttpOnly</strong> coché, <strong>SameSite</strong> <code>Strict</code>, expiration dans 30 minutes.</p>
+          </div>
+        </li>
+
+        <li class="test-step">
+          <span class="test-number">07</span>
+          <div>
+            <h3>Le JavaScript ne voit pas le badge</h3>
+            <p class="test-action">Dans la console, tapez <code>document.cookie</code>.</p>
+            <p class="test-expected"><span>Attendu</span><code>""</code> (ou sans <code>bat_identity</code>) : c’est l’effet de <code>httpOnly: true</code>. Ouvrez aussi <a href="/api/me">/api/me</a> : le serveur, lui, vous reconnaît.</p>
+          </div>
+        </li>
+
+        <li class="test-step">
+          <span class="test-number">08</span>
+          <div>
+            <h3>Nouveau badge à chaque connexion</h3>
+            <p class="test-action">Notez la valeur du cookie, déconnectez-vous puis reconnectez-vous.</p>
+            <p class="test-expected"><span>Attendu</span>Une valeur différente : la session est régénérée au login (<code>req.session.regenerate</code>), un identifiant fixé à l’avance par un pirate ne sert à rien.</p>
+          </div>
+        </li>
+
+        <li class="test-step">
+          <span class="test-number">09</span>
+          <div>
+            <h3>Badge falsifié</h3>
+            <p class="test-action">Dans Application → Cookies, modifiez quelques caractères de la valeur de <code>bat_identity</code>, puis rechargez le Bat-Ordinateur.</p>
+            <p class="test-expected"><span>Attendu</span>Retour à la connexion : la signature ne correspond plus, le serveur ignore le cookie.</p>
+          </div>
+        </li>
+
+        <li class="test-step">
+          <span class="test-number">10</span>
+          <div>
+            <h3>Déconnexion</h3>
+            <p class="test-action">Reconnectez-vous, puis cliquez sur « Se déconnecter ».</p>
+            <p class="test-expected"><span>Attendu</span><code>GET /auth/logout</code> répond <code>302</code> vers la connexion, le cookie disparaît des DevTools, et <a href="/bat-computer">/bat-computer</a> renvoie de nouveau à la connexion.</p>
+          </div>
+        </li>
+      </ol>
+
+      <div class="section-heading test-note">
+        <h2>Limite connue</h2>
+        <span>bonus 1</span>
+      </div>
+      <p>Les sessions sont gardées en mémoire vive : si le serveur redémarre, tout le monde est déconnecté. C’est normal à ce stade, le bonus 1 (session store SQLite) corrige ce comportement.</p>
+    </main>
+  </div>
+</body>
+</html>

@@ -10,11 +10,17 @@ const router = express.Router();
 const DUMMY_HASH = bcrypt.hashSync('batcave-dummy-password', 10);
 
 function renderLogin({ error = '', username = '' } = {}) {
-  return render('login', { error, username, errorHidden: error ? '' : 'hidden', status: 'SYSTÈME EN LIGNE' });
+  return render('login', {
+    error,
+    username,
+    errorHidden: error ? '' : 'hidden',
+    status: 'SYSTÈME EN LIGNE',
+    navTp2: 'is-active',
+  });
 }
 
 router.get('/register', (req, res) => {
-  res.send(render('register', { status: 'SYSTÈME EN LIGNE' }));
+  res.send(render('register', { status: 'SYSTÈME EN LIGNE', navTp2: 'is-active' }));
 });
 
 router.get('/login', (req, res) => {
